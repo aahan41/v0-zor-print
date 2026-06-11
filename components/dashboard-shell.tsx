@@ -1,0 +1,137 @@
+"use client"
+
+import { useState } from "react"
+import type { LucideIcon } from "lucide-react"
+import { Menu, X, LogOut, Wallet } from "lucide-react"
+import { logoutAction } from "@/lib/auth-actions"
+
+export type NavItem = {
+  key: string
+  label: string
+  icon: LucideIcon
+}
+
+type DashboardShellProps = {
+  brandLabel: string
+  roleLabel: string
+  userName: string
+  nav: NavItem[]
+  active: string
+  onNavigate: (key: string) => void
+  balance?: number
+  children: React.ReactNode
+}
+
+export function DashboardShell({
+  brandLabel,
+  roleLabel,
+  userName,
+  nav,
+  active,
+  onNavigate,
+  balance,
+  children,
+}: DashboardShellProps) {
+  const [open, setOpen] = useState(false)
+
+  const SidebarContent = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-base font-extrabold text-white">
+          Z
+        </div>
+        <div>
+          <p className="text-sm font-extrabold leading-tight text-white">{brandLabel}</p>
+          <p className="text-[11px] text-blue-200/70">{roleLabel}</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {nav.map((item) => {
+          const Icon = item.icon
+          const isActive = active === item.key
+          return (
+            <button
+              key={item.key}
+              onClick={() => {
+                onNavigate(item.key)
+                setOpen(false)
+              }}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                isActive
+                  ? "bg-blue-600 text-white shadow"
+                  : "text-blue-100/80 hover:bg-white/10 hover:text-white"
+              }`}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+              {item.label}
+            </button>
+          )
+        })}
+      </nav>
+
+      <form action={logoutAction} className="border-t border-white/10 p-3">
+        <button
+          type="submit"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-200 transition hover:bg-red-500/20"
+        >
+          <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+          Logout
+        </button>
+      </form>
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen bg-slate-100">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 bg-slate-900 lg:block">{SidebarContent}</aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />
+          <aside className="absolute left-0 top-0 h-full w-64 bg-slate-900">{SidebarContent}</aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setOpen(true)}
+              className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h2 className="text-base font-bold text-slate-800">
+              {nav.find((n) => n.key === active)?.label ?? brandLabel}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            {typeof balance === "number" && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 sm:flex">
+                <Wallet className="h-4 w-4" aria-hidden="true" />₹ {balance.toLocaleString("en-IN")}
+              </span>
+            )}
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                {userName.charAt(0)}
+              </div>
+              <span className="hidden text-sm font-medium text-slate-700 sm:inline">{userName}</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Close button visible only inside mobile drawer context */}
+        <button className="sr-only" onClick={() => setOpen(false)} aria-hidden="true">
+          <X />
+        </button>
+
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6">{children}</main>
+      </div>
+    </div>
+  )
+}
