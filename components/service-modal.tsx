@@ -1,5 +1,4 @@
 "use client"
-
 import type React from "react"
 import { useEffect, useState } from "react"
 import { X, Lock } from "lucide-react"
@@ -13,13 +12,44 @@ type ServiceModalProps = {
   onSubmit: (charge: number) => void
 }
 
+// Har service ke liye field config
+const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number; numeric?: boolean }> = {
+  "Aadhaar PVC Card":        { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "Aadhaar to PAN":          { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "PAN find by Aadhaar":     { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "New PAN Card":            { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "PAN Correction":          { label: "PAN Number", placeholder: "ABCDE1234F", maxLength: 10 },
+  "PAN to Aadhaar Link":     { label: "PAN Number", placeholder: "ABCDE1234F", maxLength: 10 },
+  "Driving Licence":         { label: "DL Number", placeholder: "XX00-XXXXXXXXXX", maxLength: 16 },
+  "Vehicle RC":              { label: "Vehicle Number", placeholder: "XX00XX0000", maxLength: 12 },
+  "Passport":                { label: "Passport Number", placeholder: "AXXXXXXX", maxLength: 10 },
+  "Voter ID":                { label: "Voter ID Number", placeholder: "XXXXXXXXXXX", maxLength: 12 },
+  "Birth Certificate":       { label: "Registration Number", placeholder: "Enter registration number", maxLength: 20 },
+  "Death Certificate":       { label: "Registration Number", placeholder: "Enter registration number", maxLength: 20 },
+  "Income Certificate":      { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "Caste Certificate":       { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "Domicile Certificate":    { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "Document Print":          { label: "Document Number", placeholder: "Enter document number", maxLength: 20 },
+  "Visiting Cards":          { label: "Mobile Number", placeholder: "10-digit mobile", maxLength: 10, numeric: true },
+  "Flex / Banner Print":     { label: "Mobile Number", placeholder: "10-digit mobile", maxLength: 10, numeric: true },
+  "Passport Photo":          { label: "Aadhaar Number", placeholder: "XXXX-XXXX-XXXX", maxLength: 14 },
+  "Photo Print":             { label: "Mobile Number", placeholder: "10-digit mobile", maxLength: 10, numeric: true },
+}
+
+const DEFAULT_FIELD = { label: "Document Number", placeholder: "Enter number", maxLength: 20 }
+
+function formatAadhaar(val: string) {
+  const digits = val.replace(/\D/g, "").slice(0, 12)
+  return digits.replace(/(\d{4})(\d{0,4})(\d{0,4})/, (_, a, b, c) =>
+    [a, b, c].filter(Boolean).join("-")
+  )
+}
+
 export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
-  const [mobile, setMobile] = useState("")
+  const [value, setValue] = useState("")
 
   useEffect(() => {
-    if (active) {
-      setMobile("")
-    }
+    if (active) setValue("")
   }, [active])
 
   useEffect(() => {
@@ -33,9 +63,18 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   if (!active) return null
 
   const charge = prices[active.service] ?? DEFAULT_PRICE
+  const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
+  const isAadhaar = field.label === "Aadhaar Number"
 
-  function handleSubmit() {
-    onSubmit(charge)
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const raw = e.target.value
+    if (isAadhaar) {
+      setValue(formatAadhaar(raw))
+    } else if (field.numeric) {
+      setValue(raw.replace(/\D/g, "").slice(0, field.maxLength))
+    } else {
+      setValue(raw.slice(0, field.maxLength))
+    }
   }
 
   return (
@@ -62,16 +101,15 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
         </div>
 
         <div className="p-6">
-          <label htmlFor="modal-mobile" className="mb-1.5 block text-sm font-semibold text-foreground">
-            Registered Mobile Number
+          <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-foreground">
+            {field.label}
           </label>
           <input
-            id="modal-mobile"
-            value={mobile}
-            onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
-            type="tel"
-            maxLength={10}
-            placeholder="10-digit mobile"
+            id="modal-field"
+            value={value}
+            onChange={handleChange}
+            type={field.numeric ? "tel" : "text"}
+            placeholder={field.placeholder}
             className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
           />
 
@@ -81,7 +119,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
           </div>
 
           <button
-            onClick={handleSubmit}
+            onClick={() => onSubmit(charge)}
             className="mt-5 w-full rounded-xl bg-primary py-3.5 font-bold text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-[.98] hover:opacity-90"
           >
             Proceed →
