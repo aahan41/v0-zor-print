@@ -82,3 +82,55 @@ export function DashboardShell({
       </nav>
     </div>
   )
+return (
+    <div className="flex min-h-screen bg-slate-100">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 bg-slate-900 lg:block">{SidebarContent}</aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />
+          <aside className="absolute left-0 top-0 h-full w-64 bg-slate-900">{SidebarContent}</aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setOpen(true)}
+              className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h2 className="text-base font-bold text-slate-800">
+              {nav.find((n) => n.key === active)?.label ?? brandLabel}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            {typeof balance === "number" && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 sm:flex">
+                <Wallet className="h-4 w-4" aria-hidden="true" />₹ {balance.toLocaleString("en-IN")}
+              </span>
+            )}
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                {userName.charAt(0)}
+              </div>
+              <span className="hidden text-sm font-medium text-slate-700 sm:inline">{userName}</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Close button visible only inside mobile drawer context */}
+        <button className="sr-only" onClick={() => setOpen(false)} aria-hidden="true">
+          <X />
+        </button>
+
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6">{children}</main>
+      </div>
+    </div>
+  )
+}
