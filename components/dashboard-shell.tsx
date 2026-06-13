@@ -82,8 +82,3 @@ export function DashboardShell({
       </nav>
     </div>
   )
-
-  return (
-    <div className="flex min-h-screen bg-slate-100">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 bg-slate-900 lg:block">{SidebarContent}<
