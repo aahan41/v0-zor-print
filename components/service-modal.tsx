@@ -14,15 +14,11 @@ type ServiceModalProps = {
 }
 
 export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
-  const [idValue, setIdValue] = useState("")
   const [mobile, setMobile] = useState("")
-  const [error, setError] = useState("")
 
   useEffect(() => {
     if (active) {
-      setIdValue("")
       setMobile("")
-      setError("")
     }
   }, [active])
 
@@ -39,10 +35,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   const charge = prices[active.service] ?? DEFAULT_PRICE
 
   function handleSubmit() {
-    if (!idValue.trim()) {
-      setError("Please enter the required number / ID")
-      return
-    }
     onSubmit(charge)
   }
 
@@ -70,22 +62,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
         </div>
 
         <div className="p-6">
-          <label htmlFor="modal-id" className="mb-1.5 block text-sm font-semibold text-foreground">
-            Enter Required Number / ID
-          </label>
-          <input
-            id="modal-id"
-            value={idValue}
-            onChange={(e) => {
-              setIdValue(e.target.value)
-              if (error) setError("")
-            }}
-            type="text"
-            placeholder="e.g. 1234 5678 9012"
-            className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
-          />
-
-          <label htmlFor="modal-mobile" className="mb-1.5 mt-4 block text-sm font-semibold text-foreground">
+          <label htmlFor="modal-mobile" className="mb-1.5 block text-sm font-semibold text-foreground">
             Registered Mobile Number
           </label>
           <input
@@ -97,8 +74,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
             placeholder="10-digit mobile"
             className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
           />
-
-          {error ? <p className="mt-2 text-sm font-medium text-destructive">{error}</p> : null}
 
           <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-accent px-4 py-3">
             <span className="text-sm font-medium text-muted-foreground">Service Charge</span>
