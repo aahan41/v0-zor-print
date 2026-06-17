@@ -8,34 +8,84 @@ export type Session = {
   name: string
 }
 
-export const SESSION_COOKIE = "zor_session"
-
-/**
- * Demo credential store. In a real app this would live in a database with
- * hashed passwords. Both roles intentionally share the same credentials per
- * the project requirements; the chosen role determines the redirect.
- */
-const ACCOUNTS: Record<Role, { mobile: string; password: string; name: string }> = {
-  admin: { mobile: "9415066641", password: "Irshad@009", name: "Admin" },
-  retailer: { mobile: "9415066641", password: "Irshad@009", name: "Retailer" },
+export type RegisteredAccount = {
+  mobile: string
+  password: string
+  name: string
+  userType?: string
 }
 
-export function verifyCredentials(role: Role, mobile: string, password: string): Session | null {
-  const account = ACCOUNTS[role]
-  if (!account) return null
-  if (account.mobile === mobile.trim() && account.password === password) {
-    return { role, mobile: account.mobile, name: account.name }
+export const SESSION_COOKIE = "zor_session"
+export const ACCOUNTS_COOKIE = "zor_accounts"
+
+const ADMIN_ACCOUNT = {
+  mobile: "9415066641",
+  password: "Irshad@009",
+  name: "Admin",
+}
+
+export async function getRegisteredAccounts(): Promise<RegisteredAccount[]> {
+  const store = await cookies()
+  const raw = store.get(ACCOUNTS_COOKIE)?.value
+
+  if (!raw) return []
+
+  try {
+    return JSON.parse(decodeURIComponent(raw)) as RegisteredAccount[]
+  } catch {
+    return []
   }
-  return null
+}
+
+export async function verifyCredentials(
+  role: Role,
+  mobile: string,
+  password: string,
+): Promise<Session | null> {
+  const cleanMobile = mobile.trim()
+
+  if (role === "admin") {
+    if (ADMIN_ACCOUNT.mobile === cleanMobile && ADMIN_ACCOUNT.password === password) {
+      return {
+        role: "admin",
+        mobile: ADMIN_ACCOUNT.mobile,
+        name: ADMIN_ACCOUNT.name,
+      }
+    }
+
+    return null
+  }
+
+  const accounts = await getRegisteredAccounts()
+
+  const user = accounts.find(
+    (account) =>
+      account.mobile === cleanMobile &&
+      account.password === password,
+  )
+
+  if (!user) return null
+
+  return {
+    role: "retailer",
+    mobile: user.mobile,
+    name: user.name,
+  }
 }
 
 export async function getSession(): Promise<Session | null> {
   const store = await cookies()
   const raw = store.get(SESSION_COOKIE)?.value
+
   if (!raw) return null
+
   try {
     const parsed = JSON.parse(raw) as Session
-    if (parsed.role === "admin" || parsed.role === "retailer") return parsed
+
+    if (parsed.role === "admin" || parsed.role === "retailer") {
+      return parsed
+    }
+
     return null
   } catch {
     return null
