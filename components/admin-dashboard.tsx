@@ -10,7 +10,6 @@ import {
   MessageSquareWarning,
   Megaphone,
   BarChart3,
-  TrendingUp,
   Check,
   X,
 } from "lucide-react"
@@ -29,54 +28,82 @@ const NAV: NavItem[] = [
   { key: "reports", label: "Reports", icon: BarChart3 },
 ]
 
-type UserRow = { id: string; name: string; mobile: string; balance: number; status: "Active" | "Blocked" }
-type WalletReq = { id: string; user: string; amount: number; method: string; status: "Pending" | "Approved" | "Rejected" }
-type Complaint = { id: string; user: string; subject: string; status: "Open" | "Resolved" }
+type UserRow = {
+  id: string
+  name: string
+  mobile: string
+  balance: number
+  status: "Active" | "Blocked"
+}
+
+type WalletReq = {
+  id: string
+  user: string
+  amount: number
+  method: string
+  status: "Pending" | "Approved" | "Rejected"
+}
+
+type Complaint = {
+  id: string
+  user: string
+  subject: string
+  status: "Open" | "Resolved"
+}
+
+type Transaction = {
+  id: string
+  user: string
+  service: string
+  amount: number
+  status: "Success" | "Pending" | "Failed"
+}
 
 export function AdminDashboard({ userName }: { userName: string }) {
   const [active, setActive] = useState("overview")
   const [toast, setToast] = useState<string | null>(null)
 
-  const [users, setUsers] = useState<UserRow[]>([
-    { id: "U-1042", name: "Rahul Verma", mobile: "98xxxxxx21", balance: 1250, status: "Active" },
-    { id: "U-1041", name: "Sana Khan", mobile: "97xxxxxx88", balance: 320, status: "Active" },
-    { id: "U-1040", name: "Imran Ali", mobile: "90xxxxxx10", balance: 0, status: "Blocked" },
-    { id: "U-1039", name: "Pooja Sharma", mobile: "96xxxxxx45", balance: 5400, status: "Active" },
-  ])
+  const [users, setUsers] = useState<UserRow[]>([])
+  const [walletReqs, setWalletReqs] = useState<WalletReq[]>([])
+  const [complaints, setComplaints] = useState<Complaint[]>([])
+  const [transactions] = useState<Transaction[]>([])
+  const [announcements, setAnnouncements] = useState<string[]>([])
 
-  const [walletReqs, setWalletReqs] = useState<WalletReq[]>([
-    { id: "WR-301", user: "Rahul Verma", amount: 1000, method: "UPI", status: "Pending" },
-    { id: "WR-300", user: "Sana Khan", amount: 500, method: "Bank", status: "Pending" },
-    { id: "WR-299", user: "Pooja Sharma", amount: 2000, method: "UPI", status: "Approved" },
-  ])
+  const totalRevenue = transactions
+    .filter((t) => t.status === "Success")
+    .reduce((sum, t) => sum + t.amount, 0)
 
-  const [complaints, setComplaints] = useState<Complaint[]>([
-    { id: "CMP-211", user: "Imran Ali", subject: "PAN card not delivered", status: "Open" },
-    { id: "CMP-210", user: "Sana Khan", subject: "Wallet not credited", status: "Open" },
-    { id: "CMP-209", user: "Rahul Verma", subject: "Print quality issue", status: "Resolved" },
-  ])
-
-  const [announcements, setAnnouncements] = useState<string[]>([
-    "New PAN card service charges revised to ₹107.",
-    "Server maintenance on Sunday 2 AM – 4 AM.",
-  ])
+  const pendingWalletCount = walletReqs.filter((w) => w.status === "Pending").length
+  const openComplaintsCount = complaints.filter((c) => c.status === "Open").length
+  const activeUsersCount = users.filter((u) => u.status === "Active").length
+  const successTransactions = transactions.filter((t) => t.status === "Success").length
+  const successRate =
+    transactions.length === 0 ? 0 : Math.round((successTransactions / transactions.length) * 100)
 
   function toggleUser(id: string) {
     setUsers((rows) =>
-      rows.map((u) => (u.id === id ? { ...u, status: u.status === "Active" ? "Blocked" : "Active" } : u)),
+      rows.map((u) =>
+        u.id === id
+          ? { ...u, status: u.status === "Active" ? "Blocked" : "Active" }
+          : u,
+      ),
     )
     setToast("User status updated")
   }
 
   function resolveWallet(id: string, approve: boolean) {
     setWalletReqs((rows) =>
-      rows.map((w) => (w.id === id ? { ...w, status: approve ? "Approved" : "Rejected" } : w)),
+      rows.map((w) =>
+        w.id === id ? { ...w, status: approve ? "Approved" : "Rejected" } : w,
+      ),
     )
     setToast(approve ? "Wallet request approved" : "Wallet request rejected")
   }
 
   function resolveComplaint(id: string) {
-    setComplaints((rows) => rows.map((c) => (c.id === id ? { ...c, status: "Resolved" } : c)))
+    setComplaints((rows) =>
+      rows.map((c) => (c.id === id ? { ...c, status: "Resolved" } : c)),
+    )
     setToast("Complaint marked resolved")
   }
 
@@ -92,68 +119,60 @@ export function AdminDashboard({ userName }: { userName: string }) {
       {active === "overview" && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Total Users" value={`${users.length}`} sub="+3 this week" tone="blue" />
-            <Stat label="Revenue (₹)" value="48,210" sub="+12% MoM" tone="emerald" />
-            <Stat label="Pending Wallet" value={`${walletReqs.filter((w) => w.status === "Pending").length}`} sub="needs review" tone="amber" />
-            <Stat label="Open Complaints" value={`${complaints.filter((c) => c.status === "Open").length}`} sub="action required" tone="rose" />
+            <Stat label="Total Users" value={`${users.length}`} sub="Registered users" tone="blue" />
+            <Stat label="Revenue (₹)" value={`${totalRevenue.toLocaleString("en-IN")}`} sub="Real transactions" tone="emerald" />
+            <Stat label="Pending Wallet" value={`${pendingWalletCount}`} sub="Needs review" tone="amber" />
+            <Stat label="Open Complaints" value={`${openComplaintsCount}`} sub="Action required" tone="rose" />
           </div>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-700">
-                <TrendingUp className="h-4 w-4 text-blue-600" aria-hidden="true" /> Weekly Transactions
-              </h3>
-              <MiniBars />
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="mb-4 text-sm font-bold text-slate-700">Top Services</h3>
-              <ul className="space-y-3 text-sm">
-                {["Aadhaar PVC Card", "Document Print", "New PAN Card", "Visiting Cards"].map((s, i) => (
-                  <li key={s} className="flex items-center justify-between">
-                    <span className="text-slate-600">{s}</span>
-                    <span className="font-semibold text-slate-800">{[412, 388, 201, 142][i]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <h3 className="text-base font-bold text-slate-800">No live activity yet</h3>
+            <p className="mt-2 text-sm text-slate-500">
+              New users, wallet requests, complaints and transactions will appear here when real data is added.
+            </p>
           </div>
         </div>
       )}
 
       {active === "users" && (
         <Panel title="Manage Users">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Mobile</th>
-                <th className="px-4 py-3">Balance</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {users.map((u) => (
-                <tr key={u.id} className="text-slate-700">
-                  <td className="px-4 py-3 font-mono text-xs">{u.id}</td>
-                  <td className="px-4 py-3 font-medium">{u.name}</td>
-                  <td className="px-4 py-3 text-slate-500">{u.mobile}</td>
-                  <td className="px-4 py-3">₹{u.balance.toLocaleString("en-IN")}</td>
-                  <td className="px-4 py-3">
-                    <StatusPill ok={u.status === "Active"} text={u.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => toggleUser(u.id)}
-                      className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-600"
-                    >
-                      {u.status === "Active" ? "Block" : "Unblock"}
-                    </button>
-                  </td>
+          {users.length === 0 ? (
+            <Empty text="No registered users yet." />
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">ID</th>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Mobile</th>
+                  <th className="px-4 py-3">Balance</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {users.map((u) => (
+                  <tr key={u.id} className="text-slate-700">
+                    <td className="px-4 py-3 font-mono text-xs">{u.id}</td>
+                    <td className="px-4 py-3 font-medium">{u.name}</td>
+                    <td className="px-4 py-3 text-slate-500">{u.mobile}</td>
+                    <td className="px-4 py-3">₹{u.balance.toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-3">
+                      <StatusPill ok={u.status === "Active"} text={u.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => toggleUser(u.id)}
+                        className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-600"
+                      >
+                        {u.status === "Active" ? "Block" : "Unblock"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       )}
 
@@ -172,7 +191,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
                   </div>
                   <p className="mt-1 text-xs capitalize text-slate-500">{c.group}</p>
                   <button
-                    onClick={() => setToast(`Editing ${c.name} (demo)`)}
+                    onClick={() => setToast(`Editing ${c.name}`)}
                     className="mt-3 text-xs font-semibold text-blue-600 hover:underline"
                   >
                     Edit services
@@ -185,127 +204,134 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
       {active === "wallet" && (
         <Panel title="Wallet Requests">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Method</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {walletReqs.map((w) => (
-                <tr key={w.id} className="text-slate-700">
-                  <td className="px-4 py-3 font-mono text-xs">{w.id}</td>
-                  <td className="px-4 py-3 font-medium">{w.user}</td>
-                  <td className="px-4 py-3">₹{w.amount}</td>
-                  <td className="px-4 py-3 text-slate-500">{w.method}</td>
-                  <td className="px-4 py-3">
-                    <StatusPill ok={w.status === "Approved"} warn={w.status === "Pending"} text={w.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {w.status === "Pending" ? (
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => resolveWallet(w.id, true)}
-                          aria-label="Approve"
-                          className="rounded-lg bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => resolveWallet(w.id, false)}
-                          aria-label="Reject"
-                          className="rounded-lg bg-red-600 p-1.5 text-white transition hover:bg-red-700"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-slate-400">Done</span>
-                    )}
-                  </td>
+          {walletReqs.length === 0 ? (
+            <Empty text="No wallet requests yet." />
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">ID</th>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Method</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {walletReqs.map((w) => (
+                  <tr key={w.id} className="text-slate-700">
+                    <td className="px-4 py-3 font-mono text-xs">{w.id}</td>
+                    <td className="px-4 py-3 font-medium">{w.user}</td>
+                    <td className="px-4 py-3">₹{w.amount}</td>
+                    <td className="px-4 py-3 text-slate-500">{w.method}</td>
+                    <td className="px-4 py-3">
+                      <StatusPill ok={w.status === "Approved"} warn={w.status === "Pending"} text={w.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {w.status === "Pending" ? (
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => resolveWallet(w.id, true)}
+                            aria-label="Approve"
+                            className="rounded-lg bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => resolveWallet(w.id, false)}
+                            aria-label="Reject"
+                            className="rounded-lg bg-red-600 p-1.5 text-white transition hover:bg-red-700"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Done</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       )}
 
       {active === "transactions" && (
         <Panel title="All Transactions">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Txn ID</th>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Service</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {[
-                ["TXN1029", "Rahul Verma", "Aadhaar PVC Card", 50, "Success"],
-                ["TXN1028", "Sana Khan", "Document Print", 5, "Success"],
-                ["TXN1027", "Pooja Sharma", "New PAN Card", 107, "Pending"],
-                ["TXN1026", "Rahul Verma", "Visiting Cards", 250, "Success"],
-              ].map((r) => (
-                <tr key={r[0] as string} className="text-slate-700">
-                  <td className="px-4 py-3 font-mono text-xs">{r[0]}</td>
-                  <td className="px-4 py-3 font-medium">{r[1]}</td>
-                  <td className="px-4 py-3">{r[2]}</td>
-                  <td className="px-4 py-3">₹{r[3]}</td>
-                  <td className="px-4 py-3">
-                    <StatusPill ok={r[4] === "Success"} warn={r[4] === "Pending"} text={r[4] as string} />
-                  </td>
+          {transactions.length === 0 ? (
+            <Empty text="No transactions yet." />
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Txn ID</th>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Service</th>
+                  <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {transactions.map((r) => (
+                  <tr key={r.id} className="text-slate-700">
+                    <td className="px-4 py-3 font-mono text-xs">{r.id}</td>
+                    <td className="px-4 py-3 font-medium">{r.user}</td>
+                    <td className="px-4 py-3">{r.service}</td>
+                    <td className="px-4 py-3">₹{r.amount}</td>
+                    <td className="px-4 py-3">
+                      <StatusPill ok={r.status === "Success"} warn={r.status === "Pending"} text={r.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       )}
 
       {active === "complaints" && (
         <Panel title="Complaints">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">User</th>
-                <th className="px-4 py-3">Subject</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {complaints.map((c) => (
-                <tr key={c.id} className="text-slate-700">
-                  <td className="px-4 py-3 font-mono text-xs">{c.id}</td>
-                  <td className="px-4 py-3 font-medium">{c.user}</td>
-                  <td className="px-4 py-3">{c.subject}</td>
-                  <td className="px-4 py-3">
-                    <StatusPill ok={c.status === "Resolved"} warn={c.status === "Open"} text={c.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {c.status === "Open" ? (
-                      <button
-                        onClick={() => resolveComplaint(c.id)}
-                        className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-600"
-                      >
-                        Resolve
-                      </button>
-                    ) : (
-                      <span className="text-xs text-slate-400">Closed</span>
-                    )}
-                  </td>
+          {complaints.length === 0 ? (
+            <Empty text="No complaints yet." />
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">ID</th>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Subject</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {complaints.map((c) => (
+                  <tr key={c.id} className="text-slate-700">
+                    <td className="px-4 py-3 font-mono text-xs">{c.id}</td>
+                    <td className="px-4 py-3 font-medium">{c.user}</td>
+                    <td className="px-4 py-3">{c.subject}</td>
+                    <td className="px-4 py-3">
+                      <StatusPill ok={c.status === "Resolved"} warn={c.status === "Open"} text={c.status} />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {c.status === "Open" ? (
+                        <button
+                          onClick={() => resolveComplaint(c.id)}
+                          className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-emerald-400 hover:text-emerald-600"
+                        >
+                          Resolve
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">Closed</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Panel>
       )}
 
@@ -321,17 +347,21 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
       {active === "reports" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Panel title="Revenue by Category" flush>
-            <div className="p-5">
-              <MiniBars />
+          <Panel title="Revenue Summary" flush>
+            <div className="grid grid-cols-2 gap-3 p-5">
+              <Stat label="Total Txns" value={`${transactions.length}`} sub="All time" tone="blue" />
+              <Stat label="Success Rate" value={`${successRate}%`} sub="All transactions" tone="emerald" />
+              <Stat label="Active Users" value={`${activeUsersCount}`} sub="Now" tone="indigo" />
+              <Stat label="Refunds" value="₹0" sub="No refunds" tone="rose" />
             </div>
           </Panel>
-          <Panel title="Summary" flush>
-            <div className="grid grid-cols-2 gap-3 p-5">
-              <Stat label="Total Txns" value="1,204" sub="all time" tone="blue" />
-              <Stat label="Success Rate" value="97%" sub="last 30d" tone="emerald" />
-              <Stat label="Active Users" value={`${users.filter((u) => u.status === "Active").length}`} sub="now" tone="indigo" />
-              <Stat label="Refunds" value="₹1,240" sub="this month" tone="rose" />
+
+          <Panel title="Report Status" flush>
+            <div className="p-8 text-center">
+              <h3 className="text-base font-bold text-slate-800">No report data yet</h3>
+              <p className="mt-2 text-sm text-slate-500">
+                Reports will appear after real transactions are created.
+              </p>
             </div>
           </Panel>
         </div>
@@ -360,6 +390,7 @@ function Stat({
     rose: "from-rose-500 to-red-600",
     indigo: "from-indigo-500 to-indigo-700",
   }
+
   return (
     <div className={`rounded-xl bg-gradient-to-br ${tones[tone]} p-4 text-white shadow-md`}>
       <p className="text-xs font-medium text-white/80">{label}</p>
@@ -369,7 +400,15 @@ function Stat({
   )
 }
 
-function Panel({ title, children, flush }: { title: string; children: React.ReactNode; flush?: boolean }) {
+function Panel({
+  title,
+  children,
+  flush,
+}: {
+  title: string
+  children: React.ReactNode
+  flush?: boolean
+}) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 px-4 py-3">
@@ -380,36 +419,45 @@ function Panel({ title, children, flush }: { title: string; children: React.Reac
   )
 }
 
-function StatusPill({ ok, warn, text }: { ok?: boolean; warn?: boolean; text: string }) {
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="p-8 text-center text-sm font-medium text-slate-500">
+      {text}
+    </div>
+  )
+}
+
+function StatusPill({
+  ok,
+  warn,
+  text,
+}: {
+  ok?: boolean
+  warn?: boolean
+  text: string
+}) {
   const cls = ok
     ? "bg-emerald-100 text-emerald-700"
     : warn
       ? "bg-amber-100 text-amber-700"
       : "bg-red-100 text-red-700"
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{text}</span>
-}
 
-function MiniBars() {
-  const data = [40, 65, 50, 80, 60, 95, 75]
-  const days = ["M", "T", "W", "T", "F", "S", "S"]
   return (
-    <div className="flex h-40 items-end gap-3">
-      {data.map((v, i) => (
-        <div key={i} className="flex flex-1 flex-col items-center gap-2">
-          <div
-            className="w-full rounded-t-md bg-gradient-to-t from-blue-600 to-blue-400"
-            style={{ height: `${v}%` }}
-            aria-hidden="true"
-          />
-          <span className="text-xs text-slate-400">{days[i]}</span>
-        </div>
-      ))}
-    </div>
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
+      {text}
+    </span>
   )
 }
 
-function AnnouncementsPanel({ items, onAdd }: { items: string[]; onAdd: (t: string) => void }) {
+function AnnouncementsPanel({
+  items,
+  onAdd,
+}: {
+  items: string[]
+  onAdd: (t: string) => void
+}) {
   const [text, setText] = useState("")
+
   return (
     <div className="space-y-5">
       <form
@@ -422,6 +470,7 @@ function AnnouncementsPanel({ items, onAdd }: { items: string[]; onAdd: (t: stri
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
         <h3 className="mb-3 text-sm font-bold text-slate-700">New Announcement</h3>
+
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -429,19 +478,28 @@ function AnnouncementsPanel({ items, onAdd }: { items: string[]; onAdd: (t: stri
           placeholder="Write a message for all retailers…"
           className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
         />
-        <button type="submit" className="mt-3 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700">
+
+        <button
+          type="submit"
+          className="mt-3 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700"
+        >
           Publish
         </button>
       </form>
+
       <Panel title="Published Announcements">
-        <ul className="divide-y divide-slate-100">
-          {items.map((a, i) => (
-            <li key={i} className="flex items-start gap-3 px-4 py-3 text-sm text-slate-700">
-              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-              {a}
-            </li>
-          ))}
-        </ul>
+        {items.length === 0 ? (
+          <Empty text="No announcements published yet." />
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {items.map((a, i) => (
+              <li key={i} className="flex items-start gap-3 px-4 py-3 text-sm text-slate-700">
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                {a}
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
     </div>
   )
