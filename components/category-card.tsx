@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import Image from "next/image"
 import { ChevronRight } from "lucide-react"
 import type { ServiceCategory } from "@/lib/services-data"
@@ -10,73 +11,66 @@ type CategoryCardProps = {
   onSelectService: (service: string, category: string) => void
 }
 
-export function CategoryCard({
-  category,
-  index,
-  onSelectService,
-}: CategoryCardProps) {
+export function CategoryCard({ category, index, onSelectService }: CategoryCardProps) {
   const Icon = category.icon
+  const [open, setOpen] = useState(false)
 
   const categoryImages: Record<string, string> = {
     "Voter Services": "/images/voter.png",
+    "Learning Exam": "/images/ll-exam.png.png",
   }
 
   const imageSrc = categoryImages[category.name]
 
   return (
     <div
-      className="animate-fade-up overflow-hidden rounded-2xl border border-cyan-500/20 bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-cyan-500/20"
+      className="animate-fade-up overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#071b33] shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-cyan-500/20"
       style={{ animationDelay: `${index * 0.04}s` }}
     >
-      {/* Header */}
-      <div
-        className={`bg-gradient-to-r ${category.gradient} p-5 text-white`}
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full flex-col items-center justify-center px-5 py-6 text-center"
       >
-        <div className="flex flex-col items-center text-center">
-          {imageSrc ? (
+        {imageSrc ? (
+          <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/10 shadow-lg shadow-cyan-500/20">
             <Image
               src={imageSrc}
               alt={category.name}
-              width={95}
-              height={95}
-              className="mb-3 rounded-2xl border border-white/20 bg-white/10 p-2"
+              width={72}
+              height={72}
+              className="rounded-xl object-cover"
             />
-          ) : (
-            <span className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
-              <Icon className="h-10 w-10" />
-            </span>
-          )}
+          </div>
+        ) : (
+          <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/10 shadow-lg shadow-cyan-500/20">
+            <Icon className="h-12 w-12 text-cyan-300" />
+          </div>
+        )}
 
-          <h4 className="text-lg font-extrabold">
-            {category.name}
-          </h4>
+        <h4 className="text-base font-extrabold text-white">
+          {category.name}
+        </h4>
 
-          <p className="mt-1 text-xs text-white/80">
-            {category.services.length} services
-          </p>
-        </div>
-      </div>
+        <p className="mt-5 text-xs font-bold text-cyan-400">
+          {category.services.length} services
+        </p>
+      </button>
 
-      {/* Services */}
-      <ul className="divide-y divide-border">
-        {category.services.map((service) => (
-          <li key={service}>
-            <button
-              onClick={() =>
-                onSelectService(service, category.name)
-              }
-              className="group flex w-full items-center justify-between px-5 py-3 text-left text-sm font-medium text-muted-foreground transition hover:bg-accent hover:pl-6 hover:text-primary"
-            >
-              <span>{service}</span>
-
-              <ChevronRight
-                className="h-4 w-4 text-border transition group-hover:text-primary"
-                aria-hidden="true"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {open && (
+        <ul className="divide-y divide-cyan-500/20 border-t border-cyan-500/20 bg-white">
+          {category.services.map((service) => (
+            <li key={service}>
+              <button
+                onClick={() => onSelectService(service, category.name)}
+                className="group flex w-full items-center justify-between px-5 py-3 text-left text-sm font-medium text-slate-600 transition hover:bg-cyan-50 hover:pl-6 hover:text-blue-600"
+              >
+                <span>{service}</span>
+                <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-blue-600" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
