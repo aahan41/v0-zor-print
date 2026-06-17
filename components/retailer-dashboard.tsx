@@ -9,6 +9,8 @@ import {
   MessageSquareWarning,
   MessageCircle,
   SearchX,
+  Download,
+  FileText,
 } from "lucide-react"
 import { categories } from "@/lib/services-data"
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell"
@@ -25,20 +27,20 @@ const NAV: NavItem[] = [
   { key: "support", label: "WhatsApp Support", icon: MessageCircle },
 ]
 
-type Txn = { id: string; service: string; amount: number; date: string; status: "Success" | "Pending" }
-
-const INITIAL_TXNS: Txn[] = [
-  { id: "TXN1029", service: "Aadhaar PVC Card", amount: 50, date: "2026-06-08", status: "Success" },
-  { id: "TXN1028", service: "Document Print", amount: 5, date: "2026-06-08", status: "Success" },
-  { id: "TXN1027", service: "New PAN Card", amount: 107, date: "2026-06-07", status: "Pending" },
-  { id: "TXN1026", service: "Visiting Cards", amount: 250, date: "2026-06-05", status: "Success" },
-]
+type Txn = {
+  id: string
+  service: string
+  amount: number
+  date: string
+  status: "Pending" | "Completed" | "Rejected"
+  pdfUrl?: string
+}
 
 export function RetailerDashboard({ userName }: { userName: string }) {
   const [active, setActive] = useState("services")
   const [query, setQuery] = useState("")
-  const [balance, setBalance] = useState(1250)
-  const [txns, setTxns] = useState<Txn[]>(INITIAL_TXNS)
+  const [balance] = useState(0)
+  const [txns, setTxns] = useState<Txn[]>([])
   const [modal, setModal] = useState<ActiveService | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -62,27 +64,28 @@ export function RetailerDashboard({ userName }: { userName: string }) {
   function handleSubmit(charge: number) {
     const service = modal?.service ?? "Service"
     setModal(null)
+
     if (charge > balance) {
       setToast("Insufficient wallet balance. Please add money.")
       return
     }
-    if (charge > 0) setBalance((b) => b - charge)
+
     setTxns((t) => [
       {
-        id: "TXN" + Math.floor(1030 + Math.random() * 9000),
+        id: "REQ" + Date.now(),
         service,
         amount: charge,
         date: new Date().toISOString().slice(0, 10),
-        status: "Success",
+        status: "Pending",
       },
       ...t,
     ])
-    setToast("Request submitted! Processing your service…")
+
+    setToast("Request submitted. Admin complete karega to download PDF yahin dikhega.")
   }
 
-  function addBalance(amount: number) {
-    setBalance((b) => b + amount)
-    setToast(`₹${amount} added to wallet (demo)`)
+  function requestBalance(amount: number) {
+    setToast(`₹${amount} wallet request submitted. Admin approval ke baad balance add hoga.`)
     setActive("services")
   }
 
@@ -115,26 +118,33 @@ export function RetailerDashboard({ userName }: { userName: string }) {
           {visible.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {visible.map((category, index) => (
-                <CategoryCard key={category.name} category={category} index={index} onSelectService={handleSelectService} />
+                <CategoryCard
+                  key={category.name}
+                  category={category}
+                  index={index}
+                  onSelectService={handleSelectService}
+                />
               ))}
             </div>
           ) : (
             <div className="py-16 text-center">
-              <SearchX className="mx-auto mb-3 h-12 w-12 text-slate-400" aria-hidden="true" />
+              <SearchX className="mx-auto mb-3 h-12 w-12 text-slate-400" />
               <p className="text-lg font-bold text-slate-700">No services found</p>
             </div>
           )}
         </div>
       )}
 
-      {active === "balance" && <AddBalance balance={balance} onAdd={addBalance} />}
+      {active === "balance" && <AddBalance balance={balance} onAdd={requestBalance} />}
 
       {active === "transactions" && <TransactionReport txns={txns} />}
 
       {active === "profile" && <Profile userName={userName} balance={balance} />}
 
       {active === "complaint" && (
-        <ComplaintForm onSubmit={() => setToast("Complaint submitted. Ticket #CMP" + Math.floor(1000 + Math.random() * 9000))} />
+        <ComplaintForm
+          onSubmit={() => setToast("Complaint submitted. Admin reply karega.")}
+        />
       )}
 
       {active === "support" && <Support />}
@@ -145,13 +155,22 @@ export function RetailerDashboard({ userName }: { userName: string }) {
   )
 }
 
-function StatCard({ label, value, tone }: { label: string; value: string; tone: "emerald" | "blue" | "indigo" | "amber" }) {
+function StatCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string
+  value: string
+  tone: "emerald" | "blue" | "indigo" | "amber"
+}) {
   const tones: Record<string, string> = {
     emerald: "from-emerald-500 to-emerald-700",
     blue: "from-blue-500 to-blue-700",
     indigo: "from-indigo-500 to-indigo-700",
     amber: "from-amber-500 to-orange-600",
   }
+
   return (
     <div className={`rounded-xl bg-gradient-to-br ${tones[tone]} p-4 text-white shadow-md`}>
       <p className="text-xs font-medium text-white/80">{label}</p>
@@ -163,25 +182,30 @@ function StatCard({ label, value, tone }: { label: string; value: string; tone: 
 function AddBalance({ balance, onAdd }: { balance: number; onAdd: (n: number) => void }) {
   const [amount, setAmount] = useState(500)
   const presets = [100, 500, 1000, 2000]
+
   return (
     <div className="max-w-lg space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div>
         <p className="text-sm text-slate-500">Current Balance</p>
         <p className="text-3xl font-extrabold text-slate-800">₹{balance.toLocaleString("en-IN")}</p>
       </div>
+
       <div className="flex flex-wrap gap-2">
         {presets.map((p) => (
           <button
             key={p}
             onClick={() => setAmount(p)}
             className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-              amount === p ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 text-slate-600 hover:border-blue-400"
+              amount === p
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-slate-200 text-slate-600 hover:border-blue-400"
             }`}
           >
             ₹{p}
           </button>
         ))}
       </div>
+
       <div>
         <label htmlFor="amt" className="text-sm font-medium text-slate-700">
           Custom Amount
@@ -195,31 +219,49 @@ function AddBalance({ balance, onAdd }: { balance: number; onAdd: (n: number) =>
           className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
         />
       </div>
+
       <button
         onClick={() => amount > 0 && onAdd(amount)}
         className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700"
       >
-        Add ₹{amount} to Wallet
+        Submit Wallet Request ₹{amount}
       </button>
-      <p className="text-center text-xs text-slate-400">Demo wallet — no real payment is processed.</p>
+
+      <p className="text-center text-xs text-slate-400">
+        Admin approval ke baad wallet balance add hoga.
+      </p>
     </div>
   )
 }
 
 function TransactionReport({ txns }: { txns: Txn[] }) {
+  if (txns.length === 0) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+        <Receipt className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+        <p className="text-lg font-bold text-slate-700">No transactions yet</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Service request karne ke baad yahan status aur download PDF dikhega.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3">Txn ID</th>
+              <th className="px-4 py-3">Request ID</th>
               <th className="px-4 py-3">Service</th>
               <th className="px-4 py-3">Amount</th>
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3 text-right">PDF</th>
             </tr>
           </thead>
+
           <tbody className="divide-y divide-slate-100">
             {txns.map((t) => (
               <tr key={t.id} className="text-slate-700">
@@ -228,13 +270,30 @@ function TransactionReport({ txns }: { txns: Txn[] }) {
                 <td className="px-4 py-3">₹{t.amount}</td>
                 <td className="px-4 py-3 text-slate-500">{t.date}</td>
                 <td className="px-4 py-3">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      t.status === "Success" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
-                    }`}
-                  >
-                    {t.status}
-                  </span>
+                  <StatusPill status={t.status} />
+                </td>
+                <td className="px-4 py-3 text-right">
+                  {t.status === "Completed" && t.pdfUrl ? (
+                    <a
+                      href={t.pdfUrl}
+                      download
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download PDF
+                    </a>
+                  ) : t.status === "Completed" ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400">
+                      <FileText className="h-4 w-4" />
+                      PDF not uploaded
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-400">
+                      Waiting
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -245,15 +304,29 @@ function TransactionReport({ txns }: { txns: Txn[] }) {
   )
 }
 
+function StatusPill({ status }: { status: Txn["status"] }) {
+  const cls =
+    status === "Completed"
+      ? "bg-emerald-100 text-emerald-700"
+      : status === "Pending"
+        ? "bg-amber-100 text-amber-700"
+        : "bg-red-100 text-red-700"
+
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
+      {status}
+    </span>
+  )
+}
+
 function Profile({ userName, balance }: { userName: string; balance: number }) {
   const rows = [
     ["Name", userName],
     ["Role", "Retailer"],
-    ["Mobile", "94150 66641"],
     ["Wallet Balance", `₹${balance.toLocaleString("en-IN")}`],
-    ["KYC Status", "Verified"],
-    ["Member Since", "Jan 2026"],
+    ["KYC Status", "Pending"],
   ]
+
   return (
     <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-5 flex items-center gap-4">
@@ -265,6 +338,7 @@ function Profile({ userName, balance }: { userName: string; balance: number }) {
           <p className="text-sm text-slate-500">Retailer Account</p>
         </div>
       </div>
+
       <dl className="divide-y divide-slate-100">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between py-2.5">
@@ -280,6 +354,7 @@ function Profile({ userName, balance }: { userName: string; balance: number }) {
 function ComplaintForm({ onSubmit }: { onSubmit: () => void }) {
   const [subject, setSubject] = useState("")
   const [message, setMessage] = useState("")
+
   return (
     <form
       onSubmit={(e) => {
@@ -291,8 +366,11 @@ function ComplaintForm({ onSubmit }: { onSubmit: () => void }) {
       className="max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
     >
       <h3 className="text-lg font-bold text-slate-800">Raise a Complaint</h3>
+
       <div>
-        <label htmlFor="subject" className="text-sm font-medium text-slate-700">Subject</label>
+        <label htmlFor="subject" className="text-sm font-medium text-slate-700">
+          Subject
+        </label>
         <input
           id="subject"
           value={subject}
@@ -301,8 +379,11 @@ function ComplaintForm({ onSubmit }: { onSubmit: () => void }) {
           className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
         />
       </div>
+
       <div>
-        <label htmlFor="message" className="text-sm font-medium text-slate-700">Describe the issue</label>
+        <label htmlFor="message" className="text-sm font-medium text-slate-700">
+          Describe the issue
+        </label>
         <textarea
           id="message"
           value={message}
@@ -312,7 +393,11 @@ function ComplaintForm({ onSubmit }: { onSubmit: () => void }) {
           className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
         />
       </div>
-      <button type="submit" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700">
+
+      <button
+        type="submit"
+        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700"
+      >
         Submit Complaint
       </button>
     </form>
@@ -323,17 +408,22 @@ function Support() {
   return (
     <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
       <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-        <MessageCircle className="h-7 w-7" aria-hidden="true" />
+        <MessageCircle className="h-7 w-7" />
       </div>
+
       <h3 className="text-lg font-bold text-slate-800">WhatsApp Support</h3>
-      <p className="mt-1 text-sm text-slate-500">Chat with our team for any help with services or your wallet.</p>
+
+      <p className="mt-1 text-sm text-slate-500">
+        Chat with our team for any help with services or your wallet.
+      </p>
+
       <a
         href="https://wa.me/919415066641"
         target="_blank"
         rel="noopener noreferrer"
         className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700"
       >
-        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        <MessageCircle className="h-4 w-4" />
         Open WhatsApp Chat
       </a>
     </div>
