@@ -1,26 +1,27 @@
-<div className="space-y-2">
-  <label className="text-sm font-medium text-white">
-    EPIC Number
-  </label>
+import type { LucideIcon } from "lucide-react"
+import { Vote } from "lucide-react"
 
-  <input
-    type="text"
-    placeholder="ENTER EPIC NUMBER"
-    className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 text-white"
-  />
-</div>
+export type ServiceCategory = {
+  name: string
+  group: "government" | "printing" | "account"
+  icon: LucideIcon
+  gradient: string
+  services: string[]
+}
 
-<div className="space-y-2">
-  <label className="text-sm font-medium text-white">
-    Service Charge
-  </label>
+export const categories: ServiceCategory[] = [
+  {
+    name: "Voter Services",
+    group: "government",
+    icon: Vote,
+    gradient: "from-sky-400 to-blue-600",
+    services: ["Voter PDF Original", "Voter Mobile Link"],
+  },
+]
 
-  <div className="w-full rounded-xl border border-slate-600 bg-slate-800 px-4 py-3 flex justify-between">
-    <span>Service Charge</span>
-    <span>₹50</span>
-  </div>
-</div>
+export const prices: Record<string, number> = {
+  "Voter PDF Original": 50,
+  "Voter Mobile Link": 50,
+}
 
-<button className="w-full rounded-xl bg-blue-600 py-3 text-white font-semibold">
-  Proceed →
-</button>
+export const DEFAULT_PRICE = 50
