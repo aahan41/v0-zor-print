@@ -6,7 +6,10 @@ import { SESSION_COOKIE, verifyCredentials, type Role } from "@/lib/auth"
 
 export type LoginState = { error?: string }
 
-export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+export async function loginAction(
+  _prev: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
   const role = String(formData.get("role") || "") as Role
   const mobile = String(formData.get("mobile") || "")
   const password = String(formData.get("password") || "")
@@ -15,19 +18,23 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   if (role !== "admin" && role !== "retailer") {
     return { error: "Please choose a login role." }
   }
+
   if (!/^\d{10}$/.test(mobile.trim())) {
     return { error: "Enter a valid 10-digit mobile number." }
   }
+
   if (!password) {
     return { error: "Password is required." }
   }
 
-  const session = verifyCredentials(role, mobile, password)
+  const session = await verifyCredentials(role, mobile, password)
+
   if (!session) {
     return { error: "Invalid mobile number or password." }
   }
 
   const store = await cookies()
+
   store.set(SESSION_COOKIE, JSON.stringify(session), {
     httpOnly: true,
     sameSite: "lax",
