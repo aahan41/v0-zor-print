@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import Image from "next/image"
 import { ChevronRight } from "lucide-react"
 import type { ServiceCategory } from "@/lib/services-data"
 
@@ -16,8 +15,8 @@ export function CategoryCard({ category, index, onSelectService }: CategoryCardP
   const [open, setOpen] = useState(false)
 
   const categoryImages: Record<string, string> = {
-    "Voter Services": "/images/voter.png",
-    "Learning Exam": "/images/ll-exam.png.png",
+    "Voter Services": "/images/voter.jpg",
+    "Learning Exam": "/images/ll-exam.jpg",
   }
 
   const imageSrc = categoryImages[category.name]
@@ -33,12 +32,10 @@ export function CategoryCard({ category, index, onSelectService }: CategoryCardP
       >
         {imageSrc ? (
           <div className="mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-400/10 shadow-lg shadow-cyan-500/20">
-            <Image
+            <img
               src={imageSrc}
               alt={category.name}
-              width={72}
-              height={72}
-              className="rounded-xl object-cover"
+              className="h-[72px] w-[72px] rounded-xl object-cover"
             />
           </div>
         ) : (
