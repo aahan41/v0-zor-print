@@ -22,7 +22,7 @@ const NAV: NavItem[] = [
   { key: "users", label: "Manage Users", icon: Users },
   { key: "services", label: "Manage Services", icon: Boxes },
   { key: "wallet", label: "Wallet Requests", icon: WalletCards },
-  { key: "transactions", label: "Transactions", icon: Receipt },
+  { key: "transactions", label: "Service Requests", icon: Receipt },
   { key: "complaints", label: "Complaints", icon: MessageSquareWarning },
   { key: "announcements", label: "Announcements", icon: Megaphone },
   { key: "reports", label: "Reports", icon: BarChart3 },
@@ -51,12 +51,15 @@ type Complaint = {
   status: "Open" | "Resolved"
 }
 
-type Transaction = {
+type ServiceRequest = {
   id: string
   user: string
   service: string
   amount: number
-  status: "Success" | "Pending" | "Failed"
+  date: string
+  status: "Pending" | "Completed" | "Rejected"
+  pdfName?: string
+  pdfUrl?: string
 }
 
 export function AdminDashboard({ userName }: { userName: string }) {
@@ -66,19 +69,17 @@ export function AdminDashboard({ userName }: { userName: string }) {
   const [users, setUsers] = useState<UserRow[]>([])
   const [walletReqs, setWalletReqs] = useState<WalletReq[]>([])
   const [complaints, setComplaints] = useState<Complaint[]>([])
-  const [transactions] = useState<Transaction[]>([])
+  const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>([])
   const [announcements, setAnnouncements] = useState<string[]>([])
 
-  const totalRevenue = transactions
-    .filter((t) => t.status === "Success")
+  const totalRevenue = serviceRequests
+    .filter((t) => t.status === "Completed")
     .reduce((sum, t) => sum + t.amount, 0)
 
   const pendingWalletCount = walletReqs.filter((w) => w.status === "Pending").length
   const openComplaintsCount = complaints.filter((c) => c.status === "Open").length
   const activeUsersCount = users.filter((u) => u.status === "Active").length
-  const successTransactions = transactions.filter((t) => t.status === "Success").length
-  const successRate =
-    transactions.length === 0 ? 0 : Math.round((successTransactions / transactions.length) * 100)
+  const completedRequests = serviceRequests.filter((t) => t.status === "Completed").length
 
   function toggleUser(id: string) {
     setUsers((rows) =>
@@ -107,6 +108,48 @@ export function AdminDashboard({ userName }: { userName: string }) {
     setToast("Complaint marked resolved")
   }
 
+  function uploadPdf(requestId: string, file: File) {
+    setServiceRequests((rows) =>
+      rows.map((item) =>
+        item.id === requestId
+          ? {
+              ...item,
+              pdfName: file.name,
+              pdfUrl: URL.createObjectURL(file),
+            }
+          : item,
+      ),
+    )
+    setToast("PDF uploaded")
+  }
+
+  function completeRequest(requestId: string) {
+    const request = serviceRequests.find((r) => r.id === requestId)
+
+    if (!request?.pdfUrl) {
+      setToast("Pehle PDF upload karo")
+      return
+    }
+
+    setServiceRequests((rows) =>
+      rows.map((item) =>
+        item.id === requestId ? { ...item, status: "Completed" } : item,
+      ),
+    )
+
+    setToast("Request completed")
+  }
+
+  function rejectRequest(requestId: string) {
+    setServiceRequests((rows) =>
+      rows.map((item) =>
+        item.id === requestId ? { ...item, status: "Rejected" } : item,
+      ),
+    )
+
+    setToast("Request rejected")
+  }
+
   return (
     <DashboardShell
       brandLabel="Zor Print"
@@ -120,15 +163,15 @@ export function AdminDashboard({ userName }: { userName: string }) {
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Total Users" value={`${users.length}`} sub="Registered users" tone="blue" />
-            <Stat label="Revenue (₹)" value={`${totalRevenue.toLocaleString("en-IN")}`} sub="Real transactions" tone="emerald" />
+            <Stat label="Revenue (₹)" value={`${totalRevenue.toLocaleString("en-IN")}`} sub="Completed requests" tone="emerald" />
             <Stat label="Pending Wallet" value={`${pendingWalletCount}`} sub="Needs review" tone="amber" />
             <Stat label="Open Complaints" value={`${openComplaintsCount}`} sub="Action required" tone="rose" />
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h3 className="text-base font-bold text-slate-800">No live activity yet</h3>
+            <h3 className="text-base font-bold text-slate-800">No fake data</h3>
             <p className="mt-2 text-sm text-slate-500">
-              New users, wallet requests, complaints and transactions will appear here when real data is added.
+              Real users, wallet requests, complaints aur service requests yahin show honge.
             </p>
           </div>
         </div>
@@ -189,9 +232,11 @@ export function AdminDashboard({ userName }: { userName: string }) {
                       {c.services.length}
                     </span>
                   </div>
+
                   <p className="mt-1 text-xs capitalize text-slate-500">{c.group}</p>
+
                   <button
-                    onClick={() => setToast(`Editing ${c.name}`)}
+                    onClick={() => setToast(`Service edit option coming soon: ${c.name}`)}
                     className="mt-3 text-xs font-semibold text-blue-600 hover:underline"
                   >
                     Edit services
@@ -233,14 +278,12 @@ export function AdminDashboard({ userName }: { userName: string }) {
                         <div className="flex justify-end gap-2">
                           <button
                             onClick={() => resolveWallet(w.id, true)}
-                            aria-label="Approve"
                             className="rounded-lg bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"
                           >
                             <Check className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => resolveWallet(w.id, false)}
-                            aria-label="Reject"
                             className="rounded-lg bg-red-600 p-1.5 text-white transition hover:bg-red-700"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -259,29 +302,79 @@ export function AdminDashboard({ userName }: { userName: string }) {
       )}
 
       {active === "transactions" && (
-        <Panel title="All Transactions">
-          {transactions.length === 0 ? (
-            <Empty text="No transactions yet." />
+        <Panel title="Service Requests">
+          {serviceRequests.length === 0 ? (
+            <Empty text="No service requests yet. User request karega to yahan show hoga." />
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Txn ID</th>
+                  <th className="px-4 py-3">Request ID</th>
                   <th className="px-4 py-3">User</th>
                   <th className="px-4 py-3">Service</th>
                   <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Upload PDF</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-slate-100">
-                {transactions.map((r) => (
+                {serviceRequests.map((r) => (
                   <tr key={r.id} className="text-slate-700">
                     <td className="px-4 py-3 font-mono text-xs">{r.id}</td>
                     <td className="px-4 py-3 font-medium">{r.user}</td>
                     <td className="px-4 py-3">{r.service}</td>
                     <td className="px-4 py-3">₹{r.amount}</td>
+                    <td className="px-4 py-3 text-slate-500">{r.date}</td>
                     <td className="px-4 py-3">
-                      <StatusPill ok={r.status === "Success"} warn={r.status === "Pending"} text={r.status} />
+                      <StatusPill
+                        ok={r.status === "Completed"}
+                        warn={r.status === "Pending"}
+                        text={r.status}
+                      />
+                    </td>
+
+                    <td className="px-4 py-3">
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          uploadPdf(r.id, file)
+                        }}
+                        className="w-44 text-xs"
+                      />
+
+                      {r.pdfName && (
+                        <p className="mt-1 max-w-44 truncate text-xs font-semibold text-emerald-600">
+                          {r.pdfName}
+                        </p>
+                      )}
+                    </td>
+
+                    <td className="px-4 py-3 text-right">
+                      {r.status === "Pending" ? (
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => completeRequest(r.id)}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                          >
+                            Complete
+                          </button>
+
+                          <button
+                            onClick={() => rejectRequest(r.id)}
+                            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Done</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -349,10 +442,10 @@ export function AdminDashboard({ userName }: { userName: string }) {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Panel title="Revenue Summary" flush>
             <div className="grid grid-cols-2 gap-3 p-5">
-              <Stat label="Total Txns" value={`${transactions.length}`} sub="All time" tone="blue" />
-              <Stat label="Success Rate" value={`${successRate}%`} sub="All transactions" tone="emerald" />
+              <Stat label="Total Requests" value={`${serviceRequests.length}`} sub="All time" tone="blue" />
+              <Stat label="Completed" value={`${completedRequests}`} sub="All time" tone="emerald" />
               <Stat label="Active Users" value={`${activeUsersCount}`} sub="Now" tone="indigo" />
-              <Stat label="Refunds" value="₹0" sub="No refunds" tone="rose" />
+              <Stat label="Revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} sub="Completed" tone="rose" />
             </div>
           </Panel>
 
@@ -360,7 +453,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             <div className="p-8 text-center">
               <h3 className="text-base font-bold text-slate-800">No report data yet</h3>
               <p className="mt-2 text-sm text-slate-500">
-                Reports will appear after real transactions are created.
+                Real completed requests ke baad report yahan update hogi.
               </p>
             </div>
           </Panel>
@@ -494,7 +587,7 @@ function AnnouncementsPanel({
           <ul className="divide-y divide-slate-100">
             {items.map((a, i) => (
               <li key={i} className="flex items-start gap-3 px-4 py-3 text-sm text-slate-700">
-                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                 {a}
               </li>
             ))}
