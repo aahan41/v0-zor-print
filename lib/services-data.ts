@@ -1,3 +1,14 @@
+import type { LucideIcon } from "lucide-react"
+import { Vote } from "lucide-react"
+
+export type ServiceCategory = {
+  name: string
+  group: "government" | "printing" | "account"
+  icon: LucideIcon
+  gradient: string
+  services: string[]
+}
+
 export const categories: ServiceCategory[] = [
   {
     name: "Voter Services",
@@ -7,3 +18,10 @@ export const categories: ServiceCategory[] = [
     services: ["Voter PDF Original", "Voter Mobile Link"],
   },
 ]
+
+export const prices: Record<string, number> = {
+  "Voter PDF Original": 50,
+  "Voter Mobile Link": 50,
+}
+
+export const DEFAULT_PRICE = 50
