@@ -329,7 +329,7 @@ function Support() {
       <h3 className="text-lg font-bold text-slate-800">WhatsApp Support</h3>
       <p className="mt-1 text-sm text-slate-500">Chat with our team for any help with services or your wallet.</p>
       <a
-        href="https://wa.me/919415066641"
+        href="https://wa.me/917974068035"
         target="_blank"
         rel="noopener noreferrer"
         className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700"
