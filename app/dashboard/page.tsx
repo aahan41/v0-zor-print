@@ -1,21 +1,9 @@
-import { redirect } from "next/navigation"
-import { getSession } from "@/lib/auth"
 import RetailerDashboard from "@/components/retailer-dashboard"
 
 export const metadata = {
   title: "Dashboard — Zor Print",
 }
 
-export default async function DashboardPage() {
-  const session = await getSession()
-
-  if (!session) {
-    redirect("/login")
-  }
-
-  return (
-    <RetailerDashboard
-      userName={session?.name || "Retailer"}
-    />
-  )
+export default function DashboardPage() {
+  return <RetailerDashboard userName="Retailer" />
 }
