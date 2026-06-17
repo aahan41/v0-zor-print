@@ -30,21 +30,9 @@ const INDIAN_STATES = [
 ]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
-  "Voter Mobile Link": {
-    label: "EPIC Number",
-    placeholder: "ENTER EPIC NUMBER",
-    maxLength: 12,
-  },
-  "Voter PDF Original": {
-    label: "EPIC Number",
-    placeholder: "ENTER EPIC NUMBER",
-    maxLength: 12,
-  },
-  "Learning Licence PDF": {
-    label: "Application Number",
-    placeholder: "Enter Application Number",
-    maxLength: 20,
-  },
+  "Voter Mobile Link": { label: "EPIC Number", placeholder: "ENTER EPIC NUMBER", maxLength: 12 },
+  "Voter PDF Original": { label: "EPIC Number", placeholder: "ENTER EPIC NUMBER", maxLength: 12 },
+  "Learning Licence PDF": { label: "Application Number", placeholder: "Enter Application Number", maxLength: 20 },
 }
 
 const DEFAULT_FIELD = {
@@ -74,7 +62,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose()
     }
-
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }, [onClose])
@@ -114,10 +101,10 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       aria-modal="true"
       aria-labelledby="service-modal-title"
     >
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-card shadow-2xl">
-        <div className="flex items-start justify-between bg-gradient-to-br from-primary via-blue-600 to-sky-500 px-6 py-5 text-primary-foreground">
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-6 py-4 text-white">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
               {active.category}
             </p>
             <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
@@ -125,26 +112,26 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
             </h3>
           </div>
 
-          <button onClick={onClose} aria-label="Close" className="text-2xl leading-none text-white/80 hover:text-white">
+          <button onClick={onClose} aria-label="Close" className="text-white/80 hover:text-white">
             <X className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-5">
           {isLLExamPass ? (
-            <div className="space-y-5">
-              <div className="rounded-xl border border-border bg-accent px-4 py-3 text-sm font-semibold text-primary">
+            <div className="space-y-4">
+              <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
                 Application Fee — Sabhi States: ₹150
               </div>
 
-              <div className="rounded-xl border border-border bg-background p-4">
-                <h4 className="mb-4 text-sm font-bold text-foreground">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <h4 className="mb-4 text-sm font-bold text-slate-800">
                   LL Exam — Application Details
                 </h4>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">
                       Application Number *
                     </label>
                     <input
@@ -152,24 +139,24 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                       onChange={handleChange}
                       type="text"
                       placeholder="Application No."
-                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm uppercase outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">
                       Date of Birth *
                     </label>
                     <input
                       value={dob}
                       onChange={(e) => setDob(e.target.value)}
                       type="date"
-                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">
                       Password *
                     </label>
                     <input
@@ -177,12 +164,12 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                       onChange={(e) => setPassword(e.target.value)}
                       type="text"
                       placeholder="PASSWORD"
-                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">
                       Mobile Number *
                     </label>
                     <input
@@ -190,19 +177,19 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                       onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                       type="tel"
                       placeholder="10 Digit Mobile"
-                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                     />
-                    <p className="mt-1 text-xs text-muted-foreground">{mobile.length}/10</p>
+                    <p className="mt-1 text-xs text-slate-400">{mobile.length}/10</p>
                   </div>
 
                   <div className="md:col-span-2">
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">
                       State / UT *
                     </label>
                     <select
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
-                      className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                     >
                       <option value="">-- State Select Karein --</option>
                       {INDIAN_STATES.map((state) => (
@@ -217,7 +204,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
             </div>
           ) : (
             <>
-              <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-foreground">
+              <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
                 {field.label}
               </label>
 
@@ -227,24 +214,24 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 onChange={handleChange}
                 type="text"
                 placeholder={field.placeholder}
-                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm uppercase outline-none ring-primary/20 transition focus:border-primary focus:ring-4"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
             </>
           )}
 
-          <div className="mt-5 flex items-center justify-between rounded-xl border border-border bg-accent px-4 py-3">
-            <span className="text-sm font-medium text-muted-foreground">Service Charge</span>
-            <span className="font-extrabold text-primary">₹{charge}</span>
+          <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-600">Service Charge</span>
+            <span className="font-extrabold text-blue-700">₹{charge}</span>
           </div>
 
           <button
             onClick={handleProceed}
-            className="mt-5 w-full rounded-xl bg-primary py-3.5 font-bold text-primary-foreground shadow-lg shadow-primary/30 transition hover:opacity-90 active:scale-[.98]"
+            className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98]"
           >
             {isLLExamPass ? `Application Submit Karein (₹${charge})` : "Proceed →"}
           </button>
 
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
             <Lock className="h-3 w-3" /> Secure & encrypted • Amount deducted from wallet
           </p>
         </div>
