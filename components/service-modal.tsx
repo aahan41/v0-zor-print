@@ -4,6 +4,7 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { FileUp, Lock, X } from "lucide-react"
 import { prices, DEFAULT_PRICE } from "@/lib/services-data"
+import { readStore } from "@/lib/local-store"
 
 export type ActiveService = { service: string; category: string }
 
@@ -24,19 +25,9 @@ type ServiceModalProps = {
 }
 
 const INDIAN_STATES = [
-  "Andhra Pradesh",
-  "Bihar",
-  "Delhi",
-  "Gujarat",
-  "Haryana",
-  "Jharkhand",
-  "Madhya Pradesh",
-  "Maharashtra",
-  "Punjab",
-  "Rajasthan",
-  "Uttar Pradesh",
-  "Uttarakhand",
-  "West Bengal",
+  "Andhra Pradesh","Bihar","Delhi","Gujarat","Haryana","Jharkhand",
+  "Madhya Pradesh","Maharashtra","Punjab","Rajasthan","Uttar Pradesh",
+  "Uttarakhand","West Bengal",
 ]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
@@ -69,6 +60,9 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   const [userFileName, setUserFileName] = useState("")
   const [userFileUrl, setUserFileUrl] = useState("")
   const [loading, setLoading] = useState(false)
+  const [done, setDone] = useState(false)
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
+  const [downloadName, setDownloadName] = useState("")
 
   useEffect(() => {
     if (active) {
@@ -80,6 +74,9 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       setUserFileName("")
       setUserFileUrl("")
       setLoading(false)
+      setDone(false)
+      setDownloadUrl(null)
+      setDownloadName("")
     }
   }, [active])
 
@@ -105,13 +102,11 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-
     if (file.size > 2 * 1024 * 1024) {
       alert("File 2MB se chhoti upload karo")
       e.target.value = ""
       return
     }
-
     setUserFileName(file.name)
     setUserFileUrl(await fileToDataUrl(file))
   }
@@ -128,6 +123,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     }
 
     setLoading(true)
+
     onSubmit(charge, {
       details: value || userFileName || "Uploaded document",
       dob,
@@ -137,7 +133,21 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       userFileName,
       userFileUrl,
     })
-    setLoading(false)
+
+    // Admin ka uploaded PDF check karo
+    setTimeout(() => {
+      const store = readStore()
+      const req = store.serviceRequests[store.serviceRequests.length - 1]
+      if (req?.pdfUrl) {
+        setDownloadUrl(req.pdfUrl)
+        setDownloadName(req.pdfName ?? "document.pdf")
+      } else {
+        setDownloadUrl(null)
+        setDownloadName(`${active.service}_${value || "document"}.pdf`)
+      }
+      setLoading(false)
+      setDone(true)
+    }, 1500)
   }
 
   return (
@@ -151,6 +161,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       aria-labelledby="service-modal-title"
     >
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        {/* Header */}
         <div className="flex items-start justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-6 py-4 text-white">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
@@ -160,94 +171,148 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
               {active.service}
             </h3>
           </div>
-
           <button onClick={onClose} aria-label="Close" className="text-white/80 hover:text-white">
             <X className="h-6 w-6" />
           </button>
         </div>
 
         <div className="p-5">
-          {isLLExamPass ? (
+          {/* DONE STATE — Download Button */}
+          {done ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
-                Application Fee — Sabhi States: ₹150
+              <div className="text-center py-4">
+                <div className="text-5xl mb-2">✅</div>
+                <p className="font-bold text-gray-800 text-lg">Request Complete!</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  {active.service} — {value || userFileName}
+                </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h4 className="mb-4 text-sm font-bold text-slate-800">LL Exam — Application Details</h4>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <TextInput label="Application Number *" value={value} onChange={handleChange} placeholder="Application No." />
-                  <TextInput label="Date of Birth *" value={dob} onChange={(e) => setDob(e.target.value)} type="date" />
-                  <TextInput label="Password *" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="PASSWORD" />
-                  <TextInput
-                    label="Mobile Number *"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    placeholder="10 Digit Mobile"
-                    type="tel"
-                  />
-
-                  <div className="md:col-span-2">
-                    <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State / UT *</label>
-                    <select
-                      value={stateName}
-                      onChange={(e) => setStateName(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                    >
-                      <option value="">-- State Select Karein --</option>
-                      {INDIAN_STATES.map((state) => (
-                        <option key={state} value={state}>{state}</option>
-                      ))}
-                    </select>
-                  </div>
+              <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-3">
+                <span className="text-3xl">📄</span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">{downloadName}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {downloadUrl ? "Download ke liye ready" : "Admin review mein hai"}
+                  </p>
                 </div>
               </div>
+
+              {downloadUrl ? (
+                
+                  href={downloadUrl}
+                  download={downloadName}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
+                >
+                  ⬇ Download PDF
+                </a>
+              ) : (
+                <div className="text-center text-sm text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-xl py-3 px-4">
+                  ⏳ Admin PDF upload karega — tab yahan Download button aayega
+                </div>
+              )}
+
+              <p className="text-center text-xs text-orange-500">
+                💰 ₹{charge} wallet se deduct ho gaye
+              </p>
+
+              <button
+                onClick={() => {
+                  setDone(false)
+                  setValue("")
+                  setUserFileName("")
+                  setUserFileUrl("")
+                }}
+                className="w-full rounded-xl border border-blue-200 text-blue-600 py-2.5 text-sm hover:bg-blue-50 transition"
+              >
+                🔄 Doosra request karein
+              </button>
             </div>
           ) : (
             <>
-              <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
-                {field.label}
-              </label>
+              {/* FORM STATE */}
+              {isLLExamPass ? (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
+                    Application Fee — Sabhi States: ₹150
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-4 text-sm font-bold text-slate-800">LL Exam — Application Details</h4>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <TextInput label="Application Number *" value={value} onChange={handleChange} placeholder="Application No." />
+                      <TextInput label="Date of Birth *" value={dob} onChange={(e) => setDob(e.target.value)} type="date" />
+                      <TextInput label="Password *" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="PASSWORD" />
+                      <TextInput
+                        label="Mobile Number *"
+                        value={mobile}
+                        onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                        placeholder="10 Digit Mobile"
+                        type="tel"
+                      />
+                      <div className="md:col-span-2">
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State / UT *</label>
+                        <select
+                          value={stateName}
+                          onChange={(e) => setStateName(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        >
+                          <option value="">-- State Select Karein --</option>
+                          {INDIAN_STATES.map((state) => (
+                            <option key={state} value={state}>{state}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    {field.label}
+                  </label>
+                  <input
+                    id="modal-field"
+                    value={value}
+                    onChange={handleChange}
+                    type="text"
+                    placeholder={field.placeholder}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                  />
+                </>
+              )}
 
-              <input
-                id="modal-field"
-                value={value}
-                onChange={handleChange}
-                type="text"
-                placeholder={field.placeholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-              />
+              {/* File Upload */}
+              <div className="mt-4 rounded-xl border border-dashed border-blue-200 bg-blue-50/60 p-4">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 hover:bg-blue-50">
+                  <FileUp className="h-4 w-4" />
+                  Retailer PDF/JPG Upload Karein
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} className="hidden" />
+                </label>
+                <p className="mt-2 text-center text-xs text-slate-500">
+                  {userFileName ? `Selected: ${userFileName}` : "Optional: customer document attach kar sakte hain"}
+                </p>
+              </div>
+
+              {/* Charge */}
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                <span className="text-sm font-medium text-slate-600">Service Charge</span>
+                <span className="font-extrabold text-blue-700">₹{charge}</span>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                onClick={handleProceed}
+                disabled={loading}
+                className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+              >
+                {loading ? "Processing..." : isLLExamPass ? `Application Submit Karein (₹${charge})` : "Proceed →"}
+              </button>
+
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+                <Lock className="h-3 w-3" /> Secure request • Amount wallet se deduct hoga
+              </p>
             </>
           )}
-
-          <div className="mt-4 rounded-xl border border-dashed border-blue-200 bg-blue-50/60 p-4">
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 hover:bg-blue-50">
-              <FileUp className="h-4 w-4" />
-              Retailer PDF/JPG Upload Karein
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} className="hidden" />
-            </label>
-            <p className="mt-2 text-center text-xs text-slate-500">
-              {userFileName ? `Selected: ${userFileName}` : "Optional: customer document attach kar sakte hain"}
-            </p>
-          </div>
-
-          <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-            <span className="text-sm font-medium text-slate-600">Service Charge</span>
-            <span className="font-extrabold text-blue-700">₹{charge}</span>
-          </div>
-
-          <button
-            onClick={handleProceed}
-            disabled={loading}
-            className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
-          >
-            {loading ? "Submitting..." : isLLExamPass ? `Application Submit Karein (₹${charge})` : "Request Submit Karein →"}
-          </button>
-
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-            <Lock className="h-3 w-3" /> Secure request • Amount wallet se deduct hoga
-          </p>
         </div>
       </div>
     </div>
