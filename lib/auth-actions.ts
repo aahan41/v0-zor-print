@@ -11,7 +11,7 @@ export async function loginAction(
   formData: FormData,
 ): Promise<LoginState> {
   const role = String(formData.get("role") || "") as Role
-  const mobile = String(formData.get("mobile") || "")
+  const mobile = String(formData.get("mobile") || "").trim()
   const password = String(formData.get("password") || "")
   const remember = formData.get("remember") === "on"
 
@@ -19,7 +19,7 @@ export async function loginAction(
     return { error: "Please choose a login role." }
   }
 
-  if (!/^\d{10}$/.test(mobile.trim())) {
+  if (!/^\d{10}$/.test(mobile)) {
     return { error: "Enter a valid 10-digit mobile number." }
   }
 
@@ -30,7 +30,7 @@ export async function loginAction(
   const session = await verifyCredentials(role, mobile, password)
 
   if (!session) {
-    return { error: "Invalid mobile number or password." }
+    return { error: "Invalid mobile number or password, or account blocked." }
   }
 
   const store = await cookies()
