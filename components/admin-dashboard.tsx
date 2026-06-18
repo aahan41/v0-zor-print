@@ -1,181 +1,400 @@
 "use client"
 
+import type React from "react"
 import { useEffect, useState } from "react"
 import {
   BarChart3,
-  Boxes,
   Check,
   Download,
   Eye,
   FileUp,
   LayoutDashboard,
   Megaphone,
-  MessageSquareWarning,
+  MessageSquare,
+  Package,
   Receipt,
+  Trash2,
+  UserPlus,
   Users,
-  WalletCards,
+  Wallet,
   X,
 } from "lucide-react"
 import { categories } from "@/lib/services-data"
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell"
 import { Toast } from "@/components/toast"
-import {
-  CURRENT_USER,
-  readStore,
-  subscribeStore,
-  updateStore,
-  type ServiceRequest,
-  type StoreUser,
-  type WalletRequest,
-  type ZorStore,
-} from "@/lib/local-store"
+import { supabase } from "@/lib/supabase"
+
+type UserRow = {
+  id: string
+  retailer_id: string | null
+  name: string | null
+  email: string | null
+  mobile: string | null
+  password: string | null
+  balance: number | null
+  status: string | null
+  created_at: string | null
+}
+
+type WalletRequest = {
+  id: string
+  user_id: string | null
+  amount: number | null
+  utr: string | null
+  method: string | null
+  status: string | null
+  created_at: string | null
+}
+
+type ServiceRequest = {
+  id: string
+  user_id: string | null
+  service: string | null
+  category: string | null
+  details: string | null
+  amount: number | null
+  status: string | null
+  user_file_name: string | null
+  user_file_url: string | null
+  pdf_name: string | null
+  pdf_url: string | null
+  created_at: string | null
+}
+
+type Complaint = {
+  id: string
+  user_id: string | null
+  subject: string | null
+  message: string | null
+  status: string | null
+  created_at: string | null
+}
+
+type Announcement = {
+  id: string
+  message: string | null
+  created_at: string | null
+}
 
 const NAV: NavItem[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "users", label: "Manage Users", icon: Users },
-  { key: "services", label: "Manage Services", icon: Boxes },
-  { key: "wallet", label: "Wallet Requests", icon: WalletCards },
+  { key: "services", label: "Manage Services", icon: Package },
+  { key: "wallet", label: "Wallet Requests", icon: Wallet },
   { key: "transactions", label: "Service Requests", icon: Receipt },
-  { key: "complaints", label: "Complaints", icon: MessageSquareWarning },
+  { key: "complaints", label: "Complaints", icon: MessageSquare },
   { key: "announcements", label: "Announcements", icon: Megaphone },
   { key: "reports", label: "Reports", icon: BarChart3 },
 ]
 
-function fileToDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
-}
-
 export function AdminDashboard({ userName }: { userName: string }) {
   const [active, setActive] = useState("overview")
   const [toast, setToast] = useState<string | null>(null)
-  const [store, setStore] = useState<ZorStore>(() => readStore())
+  const [loading, setLoading] = useState(true)
+
+  const [users, setUsers] = useState<UserRow[]>([])
+  const [walletReqs, setWalletReqs] = useState<WalletRequest[]>([])
+  const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>([])
+  const [complaints, setComplaints] = useState<Complaint[]>([])
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+
+  async function loadData() {
+    setLoading(true)
+
+    const [u, w, s, c, a] = await Promise.all([
+      supabase.from("users").select("*").order("created_at", { ascending: false }),
+      supabase.from("wallet_requests").select("*").order("created_at", { ascending: false }),
+      supabase.from("service_requests").select("*").order("created_at", { ascending: false }),
+      supabase.from("complaints").select("*").order("created_at", { ascending: false }),
+      supabase.from("announcements").select("*").order("created_at", { ascending: false }),
+    ])
+
+    setUsers((u.data as UserRow[]) ?? [])
+    setWalletReqs((w.data as WalletRequest[]) ?? [])
+    setServiceRequests((s.data as ServiceRequest[]) ?? [])
+    setComplaints((c.data as Complaint[]) ?? [])
+    setAnnouncements((a.data as Announcement[]) ?? [])
+
+    setLoading(false)
+  }
 
   useEffect(() => {
-    setStore(readStore())
-    return subscribeStore(() => setStore(readStore()))
+    loadData()
   }, [])
 
-  const users = store.users
-  const walletReqs = store.walletRequests
-  const complaints = store.complaints
-  const serviceRequests = store.serviceRequests
-  const announcements = store.announcements
-
-  const totalRevenue = serviceRequests.filter((t) => t.status === "Completed").reduce((sum, t) => sum + t.amount, 0)
-  const pendingWalletCount = walletReqs.filter((w) => w.status === "Pending").length
-  const openComplaintsCount = complaints.filter((c) => c.status === "Open").length
-  const activeUsersCount = users.filter((u) => u.status === "Active").length
-  const completedRequests = serviceRequests.filter((t) => t.status === "Completed").length
-
-  function toggleUser(id: string) {
-    updateStore((s) => ({
-      ...s,
-      users: s.users.map((u) => (u.id === id ? { ...u, status: u.status === "Active" ? "Blocked" : "Active" } : u)),
-    }))
-    setToast("User status updated")
+  function userNameById(id?: string | null) {
+    return users.find((u) => u.id === id)?.name || "Unknown User"
   }
 
-  function resolveWallet(id: string, approve: boolean) {
-    const request = walletReqs.find((w) => w.id === id)
-    if (!request || request.status !== "Pending") return
+  async function createUser(payload: {
+    name: string
+    mobile: string
+    password: string
+    type: "retailer" | "distributor"
+  }) {
+    const retailerId = `${payload.type === "distributor" ? "DST" : "RTL"}${Date.now().toString().slice(-6)}`
 
-    updateStore((s) => ({
-      ...s,
-      walletRequests: s.walletRequests.map((w) => (w.id === id ? { ...w, status: approve ? "Approved" : "Rejected" } : w)),
-      users: s.users.map((u) => (approve && u.id === request.userId ? { ...u, balance: u.balance + request.amount } : u)),
-    }))
-    setToast(approve ? "Wallet approved aur balance add ho gaya" : "Wallet request rejected")
-  }
+    const { error } = await supabase.from("users").insert({
+      retailer_id: retailerId,
+      name: payload.name,
+      mobile: payload.mobile,
+      password: payload.password,
+      email: "",
+      balance: 0,
+      status: "Active",
+    })
 
-  function resolveComplaint(id: string) {
-    updateStore((s) => ({
-      ...s,
-      complaints: s.complaints.map((c) => (c.id === id ? { ...c, status: "Resolved" } : c)),
-    }))
-    setToast("Complaint marked resolved")
-  }
-
-  async function uploadPdf(requestId: string, file: File) {
-    if (file.type !== "application/pdf") {
-      setToast("Sirf PDF upload karein")
+    if (error) {
+      setToast(error.message)
       return
     }
 
-    const pdfUrl = await fileToDataUrl(file)
-    updateStore((s) => ({
-      ...s,
-      serviceRequests: s.serviceRequests.map((item) =>
-        item.id === requestId ? { ...item, pdfName: file.name, pdfUrl } : item,
-      ),
-    }))
-    setToast("PDF uploaded. Ab Complete button dabayein.")
+    setToast("User created")
+    loadData()
   }
 
-  function completeRequest(requestId: string) {
-    const request = serviceRequests.find((r) => r.id === requestId)
-    if (!request?.pdfUrl) {
-      setToast("Pehle PDF upload karo")
+  async function deleteUser(id: string) {
+    if (!confirm("User delete karna hai?")) return
+
+    const { error } = await supabase.from("users").delete().eq("id", id)
+
+    if (error) {
+      setToast(error.message)
       return
     }
 
-    updateStore((s) => ({
-      ...s,
-      serviceRequests: s.serviceRequests.map((item) => (item.id === requestId ? { ...item, status: "Completed" } : item)),
-    }))
-    setToast("Request completed. Retailer ko download PDF dikhega.")
+    setToast("User deleted")
+    loadData()
   }
 
-  function rejectRequest(requestId: string) {
-    const request = serviceRequests.find((r) => r.id === requestId)
-    updateStore((s) => ({
-      ...s,
-      serviceRequests: s.serviceRequests.map((item) => (item.id === requestId ? { ...item, status: "Rejected" } : item)),
-      users: s.users.map((u) =>
-        request && u.id === request.userId && request.status === "Pending" ? { ...u, balance: u.balance + request.amount } : u,
-      ),
-    }))
-    setToast("Request rejected. Pending request ka amount refund ho gaya.")
+  async function toggleUser(user: UserRow) {
+    const nextStatus = user.status === "Blocked" ? "Active" : "Blocked"
+
+    const { error } = await supabase.from("users").update({ status: nextStatus }).eq("id", user.id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast(`User ${nextStatus}`)
+    loadData()
   }
 
-  function publishAnnouncement(text: string) {
-    updateStore((s) => ({ ...s, announcements: [text, ...s.announcements] }))
+  async function updateBalance(user: UserRow) {
+    const amountText = prompt("Amount enter karo. Add ke liye 500, deduct ke liye -500")
+    if (!amountText) return
+
+    const amount = Number(amountText)
+    if (Number.isNaN(amount)) {
+      setToast("Invalid amount")
+      return
+    }
+
+    const current = Number(user.balance ?? 0)
+    const next = Math.max(0, current + amount)
+
+    const { error } = await supabase.from("users").update({ balance: next }).eq("id", user.id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast("Balance updated")
+    loadData()
+  }
+
+  async function resolveWallet(req: WalletRequest, approve: boolean) {
+    if (req.status !== "Pending") return
+
+    const { error: walletError } = await supabase
+      .from("wallet_requests")
+      .update({ status: approve ? "Approved" : "Rejected" })
+      .eq("id", req.id)
+
+    if (walletError) {
+      setToast(walletError.message)
+      return
+    }
+
+    if (approve && req.user_id) {
+      const user = users.find((u) => u.id === req.user_id)
+      const current = Number(user?.balance ?? 0)
+      const amount = Number(req.amount ?? 0)
+
+      const { error: userError } = await supabase
+        .from("users")
+        .update({ balance: current + amount })
+        .eq("id", req.user_id)
+
+      if (userError) {
+        setToast(userError.message)
+        return
+      }
+    }
+
+    setToast(approve ? "Wallet approved" : "Wallet rejected")
+    loadData()
+  }
+
+  async function uploadResultFile(requestId: string, file: File) {
+    const ext = file.name.split(".").pop() || "pdf"
+    const path = `results/${requestId}-${Date.now()}.${ext}`
+
+    const { error: uploadError } = await supabase.storage.from("documents").upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+    })
+
+    if (uploadError) {
+      setToast(uploadError.message)
+      return
+    }
+
+    const { data } = supabase.storage.from("documents").getPublicUrl(path)
+
+    const { error } = await supabase
+      .from("service_requests")
+      .update({
+        pdf_name: file.name,
+        pdf_url: data.publicUrl,
+      })
+      .eq("id", requestId)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast("Result file uploaded")
+    loadData()
+  }
+
+  async function completeRequest(req: ServiceRequest) {
+    if (!req.pdf_url) {
+      setToast("Pehle PDF/JPG file upload karo")
+      return
+    }
+
+    const { error } = await supabase.from("service_requests").update({ status: "Completed" }).eq("id", req.id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast("Request completed")
+    loadData()
+  }
+
+  async function rejectRequest(req: ServiceRequest) {
+    const { error } = await supabase.from("service_requests").update({ status: "Rejected" }).eq("id", req.id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    if (req.user_id) {
+      const user = users.find((u) => u.id === req.user_id)
+      const current = Number(user?.balance ?? 0)
+      const amount = Number(req.amount ?? 0)
+
+      await supabase.from("users").update({ balance: current + amount }).eq("id", req.user_id)
+    }
+
+    setToast("Request rejected and refunded")
+    loadData()
+  }
+
+  async function resolveComplaint(id: string) {
+    const { error } = await supabase.from("complaints").update({ status: "Resolved" }).eq("id", id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast("Complaint resolved")
+    loadData()
+  }
+
+  async function publishAnnouncement(message: string) {
+    const { error } = await supabase.from("announcements").insert({ message })
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Announcement published")
+    loadData()
   }
+
+  async function deleteAnnouncement(id: string) {
+    const { error } = await supabase.from("announcements").delete().eq("id", id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
+    setToast("Announcement deleted")
+    loadData()
+  }
+
+  const totalRevenue = serviceRequests
+    .filter((r) => r.status === "Completed")
+    .reduce((sum, r) => sum + Number(r.amount ?? 0), 0)
+
+  const pendingWallet = walletReqs.filter((w) => w.status === "Pending").length
+  const openComplaints = complaints.filter((c) => c.status === "Open").length
+  const activeUsers = users.filter((u) => u.status === "Active").length
+  const completedRequests = serviceRequests.filter((r) => r.status === "Completed").length
 
   return (
-    <DashboardShell brandLabel="Zor Print" roleLabel="Admin Panel" userName={userName} nav={NAV} active={active} onNavigate={setActive}>
-      {active === "overview" && (
+    <DashboardShell
+      brandLabel="Zor Print"
+      roleLabel="Admin Panel"
+      userName={userName}
+      nav={NAV}
+      active={active}
+      onNavigate={setActive}
+    >
+      {loading && <div className="rounded-xl bg-white p-5 text-sm text-slate-500">Loading...</div>}
+
+      {!loading && active === "overview" && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Total Users" value={`${users.length}`} sub="Registered users" tone="blue" />
-            <Stat label="Revenue (₹)" value={`${totalRevenue.toLocaleString("en-IN")}`} sub="Completed requests" tone="emerald" />
-            <Stat label="Pending Wallet" value={`${pendingWalletCount}`} sub="Needs review" tone="amber" />
-            <Stat label="Open Complaints" value={`${openComplaintsCount}`} sub="Action required" tone="rose" />
+            <Stat label="Revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} sub="Completed requests" tone="emerald" />
+            <Stat label="Pending Wallet" value={`${pendingWallet}`} sub="Needs review" tone="amber" />
+            <Stat label="Open Complaints" value={`${openComplaints}`} sub="Action required" tone="rose" />
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Panel title="Latest Service Requests">
               {serviceRequests.length === 0 ? <Empty text="No service requests yet." /> : <MiniRequests items={serviceRequests.slice(0, 5)} />}
             </Panel>
+
             <Panel title="Latest Wallet Requests">
-              {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <MiniWallet items={walletReqs.slice(0, 5)} />}
+              {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <MiniWallet items={walletReqs.slice(0, 5)} userNameById={userNameById} />}
             </Panel>
           </div>
         </div>
       )}
 
-      {active === "users" && (
+      {!loading && active === "users" && (
         <Panel title="Manage Users">
-          {users.length === 0 ? <Empty text="No registered users yet." /> : <UsersTable users={users} onToggle={toggleUser} />}
+          <CreateUserForm onCreate={createUser} />
+          {users.length === 0 ? <Empty text="No users yet." /> : (
+            <UsersTable users={users} onDelete={deleteUser} onToggle={toggleUser} onBalance={updateBalance} />
+          )}
         </Panel>
       )}
 
-      {active === "services" && (
+      {!loading && active === "services" && (
         <Panel title="Manage Services">
           <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {categories.filter((c) => c.group !== "account").map((c) => (
@@ -185,65 +404,49 @@ export function AdminDashboard({ userName }: { userName: string }) {
                   <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">{c.services.length}</span>
                 </div>
                 <p className="mt-1 text-xs capitalize text-slate-500">{c.group}</p>
-                <button onClick={() => setToast(`Service edit option Supabase ke baad real database se connect hoga: ${c.name}`)} className="mt-3 text-xs font-semibold text-blue-600 hover:underline">Edit services</button>
               </div>
             ))}
           </div>
         </Panel>
       )}
 
-      {active === "wallet" && (
+      {!loading && active === "wallet" && (
         <Panel title="Wallet Requests">
-          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <WalletTable walletReqs={walletReqs} onResolve={resolveWallet} />}
-        </Panel>
-      )}
-
-      {active === "transactions" && (
-        <Panel title="Service Requests">
-          {serviceRequests.length === 0 ? <Empty text="No service requests yet. User request karega to yahan show hoga." /> : (
-            <ServiceRequestTable requests={serviceRequests} onUpload={uploadPdf} onComplete={completeRequest} onReject={rejectRequest} />
+          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : (
+            <WalletTable walletReqs={walletReqs} userNameById={userNameById} onResolve={resolveWallet} />
           )}
         </Panel>
       )}
 
-      {active === "complaints" && (
+      {!loading && active === "transactions" && (
+        <Panel title="Service Requests">
+          {serviceRequests.length === 0 ? <Empty text="No service requests yet." /> : (
+            <ServiceTable
+              requests={serviceRequests}
+              userNameById={userNameById}
+              onUpload={uploadResultFile}
+              onComplete={completeRequest}
+              onReject={rejectRequest}
+            />
+          )}
+        </Panel>
+      )}
+
+      {!loading && active === "complaints" && (
         <Panel title="Complaints">
           {complaints.length === 0 ? <Empty text="No complaints yet." /> : (
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Subject</th>
-                  <th className="px-4 py-3">Message</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {complaints.map((c) => (
-                  <tr key={c.id} className="text-slate-700">
-                    <td className="px-4 py-3 font-mono text-xs">{c.id}</td>
-                    <td className="px-4 py-3 font-medium">{c.user}</td>
-                    <td className="px-4 py-3">{c.subject}</td>
-                    <td className="px-4 py-3 max-w-xs truncate text-slate-500">{c.message}</td>
-                    <td className="px-4 py-3"><StatusPill ok={c.status === "Resolved"} warn={c.status === "Open"} text={c.status} /></td>
-                    <td className="px-4 py-3 text-right">
-                      {c.status === "Open" ? <button onClick={() => resolveComplaint(c.id)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white">Resolve</button> : <span className="text-xs text-slate-400">Done</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ComplaintsTable complaints={complaints} userNameById={userNameById} onResolve={resolveComplaint} />
           )}
         </Panel>
       )}
 
-      {active === "announcements" && <Announcements onPublish={publishAnnouncement} items={announcements} />}
+      {!loading && active === "announcements" && (
+        <Announcements items={announcements} onPublish={publishAnnouncement} onDelete={deleteAnnouncement} />
+      )}
 
-      {active === "reports" && (
+      {!loading && active === "reports" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Stat label="Active Users" value={`${activeUsersCount}`} sub="Not blocked" tone="blue" />
+          <Stat label="Active Users" value={`${activeUsers}`} sub="Not blocked" tone="blue" />
           <Stat label="Completed" value={`${completedRequests}`} sub="Service completed" tone="emerald" />
           <Stat label="Total Revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} sub="Completed amount" tone="amber" />
         </div>
@@ -254,179 +457,188 @@ export function AdminDashboard({ userName }: { userName: string }) {
   )
 }
 
-function UsersTable({ users, onToggle }: { users: StoreUser[]; onToggle: (id: string) => void }) {
+function CreateUserForm({ onCreate }: { onCreate: (p: { name: string; mobile: string; password: string; type: "retailer" | "distributor" }) => void }) {
+  const [name, setName] = useState("")
+  const [mobile, setMobile] = useState("")
+  const [password, setPassword] = useState("")
+  const [type, setType] = useState<"retailer" | "distributor">("retailer")
+
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th className="px-4 py-3">ID</th>
-          <th className="px-4 py-3">Name</th>
-          <th className="px-4 py-3">Mobile</th>
-          <th className="px-4 py-3">Balance</th>
-          <th className="px-4 py-3">Status</th>
-          <th className="px-4 py-3 text-right">Action</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {users.map((u) => (
-          <tr key={u.id} className="text-slate-700">
-            <td className="px-4 py-3 font-mono text-xs">{u.id}</td>
-            <td className="px-4 py-3 font-medium">{u.name}</td>
-            <td className="px-4 py-3 text-slate-500">{u.mobile}</td>
-            <td className="px-4 py-3">₹{u.balance.toLocaleString("en-IN")}</td>
-            <td className="px-4 py-3"><StatusPill ok={u.status === "Active"} text={u.status} /></td>
-            <td className="px-4 py-3 text-right">
-              <button onClick={() => onToggle(u.id)} className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-600">{u.status === "Active" ? "Block" : "Unblock"}</button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!name || mobile.length !== 10 || password.length < 6) return alert("Name, 10 digit mobile aur 6 digit password zaroori hai")
+        onCreate({ name, mobile, password, type })
+        setName("")
+        setMobile("")
+        setPassword("")
+        setType("retailer")
+      }}
+      className="grid grid-cols-1 gap-3 border-b border-slate-100 p-4 md:grid-cols-5"
+    >
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="rounded-lg border px-3 py-2 text-sm" />
+      <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="Mobile" className="rounded-lg border px-3 py-2 text-sm" />
+      <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="rounded-lg border px-3 py-2 text-sm" />
+      <select value={type} onChange={(e) => setType(e.target.value as "retailer" | "distributor")} className="rounded-lg border px-3 py-2 text-sm">
+        <option value="retailer">Retailer</option>
+        <option value="distributor">Distributor</option>
+      </select>
+      <button className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white">
+        <UserPlus className="h-4 w-4" /> Create
+      </button>
+    </form>
   )
 }
 
-function WalletTable({ walletReqs, onResolve }: { walletReqs: WalletRequest[]; onResolve: (id: string, approve: boolean) => void }) {
+function UsersTable({ users, onDelete, onToggle, onBalance }: { users: UserRow[]; onDelete: (id: string) => void; onToggle: (u: UserRow) => void; onBalance: (u: UserRow) => void }) {
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th className="px-4 py-3">ID</th>
-          <th className="px-4 py-3">User</th>
-          <th className="px-4 py-3">Amount</th>
-          <th className="px-4 py-3">UTR</th>
-          <th className="px-4 py-3">Method</th>
-          <th className="px-4 py-3">Status</th>
-          <th className="px-4 py-3 text-right">Action</th>
+    <Table headers={["ID", "Name", "Mobile", "Balance", "Status", "Action"]}>
+      {users.map((u) => (
+        <tr key={u.id} className="text-slate-700">
+          <td className="px-4 py-3 font-mono text-xs">{u.retailer_id}</td>
+          <td className="px-4 py-3 font-medium">{u.name}</td>
+          <td className="px-4 py-3">{u.mobile}</td>
+          <td className="px-4 py-3">₹{Number(u.balance ?? 0).toLocaleString("en-IN")}</td>
+          <td className="px-4 py-3"><StatusPill text={u.status || "Active"} ok={u.status === "Active"} /></td>
+          <td className="px-4 py-3">
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => onBalance(u)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">Balance</button>
+              <button onClick={() => onToggle(u)} className="rounded bg-amber-500 px-2 py-1 text-xs font-bold text-white">{u.status === "Blocked" ? "Unblock" : "Block"}</button>
+              <button onClick={() => onDelete(u.id)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white"><Trash2 className="h-3 w-3" /></button>
+            </div>
+          </td>
         </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {walletReqs.map((w) => (
-          <tr key={w.id} className="text-slate-700">
-            <td className="px-4 py-3 font-mono text-xs">{w.id}</td>
-            <td className="px-4 py-3 font-medium">{w.user}</td>
-            <td className="px-4 py-3">₹{w.amount}</td>
-            <td className="px-4 py-3 text-slate-500">{w.utr}</td>
-            <td className="px-4 py-3 text-slate-500">{w.method}</td>
-            <td className="px-4 py-3"><StatusPill ok={w.status === "Approved"} warn={w.status === "Pending"} text={w.status} /></td>
-            <td className="px-4 py-3 text-right">
-              {w.status === "Pending" ? (
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => onResolve(w.id, true)} className="rounded-lg bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"><Check className="h-3.5 w-3.5" /></button>
-                  <button onClick={() => onResolve(w.id, false)} className="rounded-lg bg-red-600 p-1.5 text-white transition hover:bg-red-700"><X className="h-3.5 w-3.5" /></button>
-                </div>
-              ) : <span className="text-xs text-slate-400">Done</span>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      ))}
+    </Table>
   )
 }
 
-function ServiceRequestTable({
-  requests,
-  onUpload,
-  onComplete,
-  onReject,
-}: {
-  requests: ServiceRequest[]
-  onUpload: (id: string, file: File) => void
-  onComplete: (id: string) => void
-  onReject: (id: string) => void
-}) {
+function WalletTable({ walletReqs, userNameById, onResolve }: { walletReqs: WalletRequest[]; userNameById: (id?: string | null) => string; onResolve: (w: WalletRequest, approve: boolean) => void }) {
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-        <tr>
-          <th className="px-4 py-3">Request ID</th>
-          <th className="px-4 py-3">User</th>
-          <th className="px-4 py-3">Service</th>
-          <th className="px-4 py-3">Details</th>
-          <th className="px-4 py-3">User File</th>
-          <th className="px-4 py-3">Amount</th>
-          <th className="px-4 py-3">Status</th>
-          <th className="px-4 py-3">Upload PDF</th>
-          <th className="px-4 py-3 text-right">Action</th>
+    <Table headers={["ID", "User", "Amount", "UTR", "Status", "Action"]}>
+      {walletReqs.map((w) => (
+        <tr key={w.id} className="text-slate-700">
+          <td className="px-4 py-3 font-mono text-xs">{w.id.slice(0, 8)}</td>
+          <td className="px-4 py-3 font-medium">{userNameById(w.user_id)}</td>
+          <td className="px-4 py-3">₹{w.amount}</td>
+          <td className="px-4 py-3">{w.utr}</td>
+          <td className="px-4 py-3"><StatusPill text={w.status || "Pending"} warn={w.status === "Pending"} ok={w.status === "Approved"} /></td>
+          <td className="px-4 py-3">
+            {w.status === "Pending" ? (
+              <div className="flex gap-2">
+                <button onClick={() => onResolve(w, true)} className="rounded bg-emerald-600 p-1.5 text-white"><Check className="h-4 w-4" /></button>
+                <button onClick={() => onResolve(w, false)} className="rounded bg-red-600 p-1.5 text-white"><X className="h-4 w-4" /></button>
+              </div>
+            ) : "Done"}
+          </td>
         </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {requests.map((r) => (
-          <tr key={r.id} className="text-slate-700 align-top">
-            <td className="px-4 py-3 font-mono text-xs">{r.id}</td>
-            <td className="px-4 py-3 font-medium">{r.user}</td>
-            <td className="px-4 py-3">{r.service}</td>
-            <td className="px-4 py-3 text-slate-500">
-              <div>{r.details}</div>
-              {r.mobile ? <div className="text-xs">Mobile: {r.mobile}</div> : null}
-              {r.stateName ? <div className="text-xs">State: {r.stateName}</div> : null}
-            </td>
-            <td className="px-4 py-3">
-              {r.userFileUrl ? (
-                <a href={r.userFileUrl} download={r.userFileName ?? true} className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"><Eye className="h-3.5 w-3.5" />View</a>
-              ) : <span className="text-xs text-slate-400">No file</span>}
-            </td>
-            <td className="px-4 py-3">₹{r.amount}</td>
-            <td className="px-4 py-3"><StatusPill ok={r.status === "Completed"} warn={r.status === "Pending"} text={r.status} /></td>
-            <td className="px-4 py-3">
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50">
-                <FileUp className="h-3.5 w-3.5" /> {r.pdfName ? "Change" : "Upload"}
-                <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) onUpload(r.id, file)
-                }} />
-              </label>
-              {r.pdfName ? <p className="mt-1 max-w-[140px] truncate text-xs text-slate-400">{r.pdfName}</p> : null}
-            </td>
-            <td className="px-4 py-3 text-right">
-              {r.status === "Pending" ? (
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => onComplete(r.id)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Complete</button>
-                  <button onClick={() => onReject(r.id)} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">Reject</button>
-                </div>
-              ) : r.pdfUrl ? (
-                <a href={r.pdfUrl} download={r.pdfName ?? true} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline"><Download className="h-3.5 w-3.5" />PDF</a>
-              ) : <span className="text-xs text-slate-400">Done</span>}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      ))}
+    </Table>
   )
 }
 
-function MiniRequests({ items }: { items: ServiceRequest[] }) {
-  return <ul className="divide-y divide-slate-100">{items.map((i) => <li key={i.id} className="flex items-center justify-between px-4 py-3 text-sm"><span className="font-medium text-slate-700">{i.service}</span><StatusPill ok={i.status === "Completed"} warn={i.status === "Pending"} text={i.status} /></li>)}</ul>
-}
-
-function MiniWallet({ items }: { items: WalletRequest[] }) {
-  return <ul className="divide-y divide-slate-100">{items.map((i) => <li key={i.id} className="flex items-center justify-between px-4 py-3 text-sm"><span className="font-medium text-slate-700">₹{i.amount} — {i.user}</span><StatusPill ok={i.status === "Approved"} warn={i.status === "Pending"} text={i.status} /></li>)}</ul>
-}
-
-function Announcements({ onPublish, items }: { onPublish: (text: string) => void; items: string[] }) {
-  const [text, setText] = useState("")
+function ServiceTable({ requests, userNameById, onUpload, onComplete, onReject }: { requests: ServiceRequest[]; userNameById: (id?: string | null) => string; onUpload: (id: string, file: File) => void; onComplete: (r: ServiceRequest) => void; onReject: (r: ServiceRequest) => void }) {
   return (
-    <div className="space-y-5">
-      <form onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; onPublish(text.trim()); setText("") }} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <label className="text-sm font-bold text-slate-700">New Announcement</label>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Retailers ke liye message..." className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30" />
-        <button type="submit" className="mt-3 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-blue-700">Publish</button>
+    <Table headers={["ID", "User", "Service", "Details", "User File", "Result", "Status", "Action"]}>
+      {requests.map((r) => (
+        <tr key={r.id} className="text-slate-700 align-top">
+          <td className="px-4 py-3 font-mono text-xs">{r.id.slice(0, 8)}</td>
+          <td className="px-4 py-3 font-medium">{userNameById(r.user_id)}</td>
+          <td className="px-4 py-3">{r.service}</td>
+          <td className="px-4 py-3">{r.details}</td>
+          <td className="px-4 py-3">{r.user_file_url ? <a href={r.user_file_url} target="_blank" className="text-blue-600 underline">View</a> : "No file"}</td>
+          <td className="px-4 py-3">
+            <label className="inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-xs font-bold text-blue-600">
+              <FileUp className="h-3 w-3" /> Upload
+              <input hidden type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) onUpload(r.id, file)
+              }} />
+            </label>
+            {r.pdf_url ? <a href={r.pdf_url} target="_blank" className="ml-2 inline-flex text-emerald-600"><Download className="h-4 w-4" /></a> : null}
+          </td>
+          <td className="px-4 py-3"><StatusPill text={r.status || "Pending"} warn={r.status === "Pending"} ok={r.status === "Completed"} /></td>
+          <td className="px-4 py-3">
+            {r.status === "Pending" ? (
+              <div className="flex gap-2">
+                <button onClick={() => onComplete(r)} className="rounded bg-emerald-600 px-2 py-1 text-xs font-bold text-white">Complete</button>
+                <button onClick={() => onReject(r)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">Reject</button>
+              </div>
+            ) : "Done"}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  )
+}
+
+function ComplaintsTable({ complaints, userNameById, onResolve }: { complaints: Complaint[]; userNameById: (id?: string | null) => string; onResolve: (id: string) => void }) {
+  return (
+    <Table headers={["ID", "User", "Subject", "Message", "Status", "Action"]}>
+      {complaints.map((c) => (
+        <tr key={c.id}>
+          <td className="px-4 py-3 font-mono text-xs">{c.id.slice(0, 8)}</td>
+          <td className="px-4 py-3">{userNameById(c.user_id)}</td>
+          <td className="px-4 py-3">{c.subject}</td>
+          <td className="px-4 py-3">{c.message}</td>
+          <td className="px-4 py-3"><StatusPill text={c.status || "Open"} warn={c.status === "Open"} ok={c.status === "Resolved"} /></td>
+          <td className="px-4 py-3">{c.status === "Open" ? <button onClick={() => onResolve(c.id)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">Resolve</button> : "Done"}</td>
+        </tr>
+      ))}
+    </Table>
+  )
+}
+
+function Announcements({ items, onPublish, onDelete }: { items: Announcement[]; onPublish: (m: string) => void; onDelete: (id: string) => void }) {
+  const [msg, setMsg] = useState("")
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={(e) => { e.preventDefault(); if (msg.trim()) onPublish(msg.trim()); setMsg("") }} className="rounded-xl bg-white p-4">
+        <textarea value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full rounded-lg border p-3 text-sm" placeholder="Announcement message..." />
+        <button className="mt-2 rounded bg-blue-600 px-4 py-2 text-sm font-bold text-white">Publish</button>
       </form>
 
-      <Panel title="Published Announcements">
-        {items.length === 0 ? <Empty text="No announcements published yet." /> : (
-          <ul className="divide-y divide-slate-100">{items.map((a, i) => <li key={i} className="flex items-start gap-3 px-4 py-3 text-sm text-slate-700"><Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />{a}</li>)}</ul>
-        )}
+      <Panel title="All Announcements">
+        {items.length === 0 ? <Empty text="No announcements yet." /> : items.map((a) => (
+          <div key={a.id} className="flex items-center justify-between border-b p-4 text-sm">
+            <span>{a.message}</span>
+            <button onClick={() => onDelete(a.id)} className="text-red-600"><Trash2 className="h-4 w-4" /></button>
+          </div>
+        ))}
       </Panel>
     </div>
   )
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: "blue" | "emerald" | "amber" | "rose" }) {
-  const tones: Record<string, string> = { blue: "bg-blue-600", emerald: "bg-emerald-600", amber: "bg-amber-500", rose: "bg-rose-600" }
+function MiniRequests({ items }: { items: ServiceRequest[] }) {
+  return <ul className="divide-y">{items.map((i) => <li key={i.id} className="flex justify-between p-3 text-sm">{i.service}<StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Completed"} /></li>)}</ul>
+}
+
+function MiniWallet({ items, userNameById }: { items: WalletRequest[]; userNameById: (id?: string | null) => string }) {
+  return <ul className="divide-y">{items.map((i) => <li key={i.id} className="flex justify-between p-3 text-sm">₹{i.amount} — {userNameById(i.user_id)}<StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Approved"} /></li>)}</ul>
+}
+
+function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>{headers.map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: "blue" | "emerald" | "amber" | "rose" }) {
+  const tones = { blue: "bg-blue-600", emerald: "bg-emerald-600", amber: "bg-amber-500", rose: "bg-rose-600" }
+
+  return (
+    <div className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className={`mb-3 h-2 w-12 rounded-full ${tones[tone]}`} />
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-extrabold text-slate-800">{value}</p>
       <p className="mt-1 text-xs text-slate-400">{sub}</p>
     </div>
@@ -435,9 +647,9 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub: 
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">{title}</div>
-      <div className="overflow-x-auto">{children}</div>
+    <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="border-b px-4 py-3 font-bold text-slate-800">{title}</div>
+      {children}
     </div>
   )
 }
