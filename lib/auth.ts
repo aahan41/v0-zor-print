@@ -1,4 +1,5 @@
 import { cookies } from "next/headers"
+import { supabase } from "@/lib/supabase"
 
 export type Role = "admin" | "retailer"
 
@@ -9,14 +10,17 @@ export type Session = {
 }
 
 export type RegisteredAccount = {
+  id?: string
   mobile: string
   password: string
   name: string
+  email?: string
   userType?: string
+  status?: "Active" | "Blocked"
+  balance?: number
 }
 
 export const SESSION_COOKIE = "zor_session"
-export const ACCOUNTS_COOKIE = "zor_accounts"
 
 const ADMIN_ACCOUNT = {
   mobile: "9415066641",
@@ -25,16 +29,23 @@ const ADMIN_ACCOUNT = {
 }
 
 export async function getRegisteredAccounts(): Promise<RegisteredAccount[]> {
-  const store = await cookies()
-  const raw = store.get(ACCOUNTS_COOKIE)?.value
+  const { data, error } = await supabase
+    .from("users")
+    .select("id,name,email,mobile,password,status,balance,retailer_id")
+    .order("created_at", { ascending: false })
 
-  if (!raw) return []
+  if (error || !data) return []
 
-  try {
-    return JSON.parse(decodeURIComponent(raw)) as RegisteredAccount[]
-  } catch {
-    return []
-  }
+  return data.map((u) => ({
+    id: u.id,
+    mobile: u.mobile,
+    password: u.password,
+    name: u.name,
+    email: u.email,
+    status: u.status,
+    balance: Number(u.balance ?? 0),
+    userType: u.retailer_id,
+  }))
 }
 
 export async function verifyCredentials(
@@ -56,20 +67,21 @@ export async function verifyCredentials(
     return null
   }
 
-  const accounts = await getRegisteredAccounts()
+  const { data, error } = await supabase
+    .from("users")
+    .select("name,mobile,password,status")
+    .eq("mobile", cleanMobile)
+    .eq("password", password)
+    .single()
 
-  const user = accounts.find(
-    (account) =>
-      account.mobile === cleanMobile &&
-      account.password === password,
-  )
+  if (error || !data) return null
 
-  if (!user) return null
+  if (data.status === "Blocked") return null
 
   return {
     role: "retailer",
-    mobile: user.mobile,
-    name: user.name,
+    mobile: data.mobile,
+    name: data.name || "Retailer",
   }
 }
 
