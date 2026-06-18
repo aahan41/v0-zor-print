@@ -69,7 +69,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     }
   }, [active])
 
-  // Poll for PDF when admin uploads it
   useEffect(() => {
     if (!done || !reqId) return
     const check = () => {
@@ -169,7 +168,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
         </div>
 
         <div className="p-5">
-          {/* DONE STATE */}
           {done ? (
             <div className="space-y-4">
               <div className="text-center py-4">
@@ -226,7 +224,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
             </div>
           ) : (
             <>
-              {/* FORM STATE */}
               {isLLExamPass ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
@@ -277,13 +274,11 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 </>
               )}
 
-              {/* Service Charge */}
               <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
                 <span className="text-sm font-medium text-slate-600">Service Charge</span>
                 <span className="font-extrabold text-blue-700">₹{charge}</span>
               </div>
 
-              {/* Submit Button */}
               <button
                 onClick={handleProceed}
                 disabled={loading}
