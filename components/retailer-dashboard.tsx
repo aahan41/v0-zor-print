@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CheckCircle, Clock, Download, LayoutDashboard, Receipt, Wallet, X } from "lucide-react"
+import { CheckCircle, Clock, Download, LayoutDashboard, Receipt, User, Wallet, X } from "lucide-react"
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell"
 import { ServiceModal, type ActiveService } from "@/components/service-modal"
 import { supabase } from "@/lib/supabase"
@@ -10,9 +10,11 @@ type UserRow = {
   id: string
   retailer_id: string | null
   name: string | null
+  email?: string | null
   mobile: string | null
   balance: number | null
   status: string | null
+  created_at?: string | null
 }
 
 type ServiceRequestRow = {
@@ -44,6 +46,7 @@ const NAV: NavItem[] = [
   { key: "services", label: "All Services", icon: LayoutDashboard },
   { key: "addbalance", label: "Add Balance", icon: Wallet },
   { key: "transactions", label: "Transaction Report", icon: Receipt },
+  { key: "profile", label: "Profile", icon: User },
 ]
 
 function QRModal({
@@ -157,7 +160,7 @@ export function RetailerDashboard({
   async function loadData() {
     const { data: userData, error: userError } = await supabase
       .from("users")
-      .select("id,retailer_id,name,mobile,balance,status")
+      .select("id,retailer_id,name,email,mobile,balance,status,created_at")
       .eq("mobile", userMobile)
       .single()
 
@@ -261,10 +264,7 @@ export function RetailerDashboard({
 
     const newBalance = Math.max(0, balance - charge)
 
-    const { error: balanceError } = await supabase
-      .from("users")
-      .update({ balance: newBalance })
-      .eq("id", user.id)
+    const { error: balanceError } = await supabase.from("users").update({ balance: newBalance }).eq("id", user.id)
 
     if (balanceError) {
       alert(balanceError.message)
@@ -423,9 +423,7 @@ export function RetailerDashboard({
 
       {activePage === "transactions" && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">
-            Meri Requests
-          </div>
+          <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">Meri Requests</div>
 
           {myRequests.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">Abhi koi request nahi hai.</div>
@@ -442,7 +440,6 @@ export function RetailerDashboard({
                     <th className="px-4 py-3 text-right">Download</th>
                   </tr>
                 </thead>
-
                 <tbody className="divide-y divide-slate-100">
                   {myRequests.map((r) => (
                     <tr key={r.id} className="text-slate-700">
@@ -479,15 +476,38 @@ export function RetailerDashboard({
         </div>
       )}
 
+      {activePage === "profile" && user && (
+        <div className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="mb-5 text-xl font-bold text-slate-800">My Profile</h2>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <ProfileItem label="Retailer ID" value={user.retailer_id || "-"} />
+            <ProfileItem label="Name" value={user.name || userName || "-"} />
+            <ProfileItem label="Mobile" value={user.mobile || "-"} />
+            <ProfileItem label="Email" value={user.email || "-"} />
+            <ProfileItem label="Wallet Balance" value={`₹${balance}`} />
+            <ProfileItem label="Status" value={user.status || "Active"} />
+            <ProfileItem
+              label="Join Date"
+              value={user.created_at ? new Date(user.created_at).toLocaleDateString("en-IN") : "-"}
+            />
+            <ProfileItem label="Total Requests" value={`${myRequests.length}`} />
+          </div>
+        </div>
+      )}
+
       <ServiceModal active={active} onClose={() => setActive(null)} onSubmit={handleSubmit} />
 
-      {showQR && (
-        <QRModal
-          amount={selectedAmount}
-          onClose={() => setShowQR(false)}
-          onSubmit={handleWalletSubmit}
-        />
-      )}
+      {showQR && <QRModal amount={selectedAmount} onClose={() => setShowQR(false)} onSubmit={handleWalletSubmit} />}
     </DashboardShell>
+  )
+}
+
+function ProfileItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+      <p className="mb-1 text-xs font-semibold uppercase text-slate-500">{label}</p>
+      <p className="font-bold text-slate-800">{value}</p>
+    </div>
   )
 }
