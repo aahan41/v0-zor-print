@@ -2,9 +2,9 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import { FileUp, Lock, X } from "lucide-react"
+import { FileUp, Lock, X, Download } from "lucide-react"
 import { prices, DEFAULT_PRICE } from "@/lib/services-data"
-import { readStore } from "@/lib/local-store"
+import { readStore, subscribeStore } from "@/lib/local-store"
 
 export type ActiveService = { service: string; category: string }
 
@@ -63,6 +63,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   const [done, setDone] = useState(false)
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [downloadName, setDownloadName] = useState("")
+  const [reqId, setReqId] = useState<string | null>(null)
 
   useEffect(() => {
     if (active) {
@@ -77,8 +78,24 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       setDone(false)
       setDownloadUrl(null)
       setDownloadName("")
+      setReqId(null)
     }
   }, [active])
+
+  // Poll for PDF when admin uploads it
+  useEffect(() => {
+    if (!done || !reqId) return
+    const check = () => {
+      const store = readStore()
+      const req = store.serviceRequests.find((r) => r.id === reqId)
+      if (req?.pdfUrl) {
+        setDownloadUrl(req.pdfUrl)
+        setDownloadName(req.pdfName ?? "document.pdf")
+      }
+    }
+    check()
+    return subscribeStore(check)
+  }, [done, reqId])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -137,12 +154,15 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     setTimeout(() => {
       const store = readStore()
       const req = store.serviceRequests[store.serviceRequests.length - 1]
-      if (req?.pdfUrl) {
-        setDownloadUrl(req.pdfUrl)
-        setDownloadName(req.pdfName ?? "document.pdf")
-      } else {
-        setDownloadUrl(null)
-        setDownloadName(`${active.service}_${value || "document"}.pdf`)
+      if (req) {
+        setReqId(req.id)
+        if (req.pdfUrl) {
+          setDownloadUrl(req.pdfUrl)
+          setDownloadName(req.pdfName ?? "document.pdf")
+        } else {
+          setDownloadUrl(null)
+          setDownloadName(`${active.service}_${value || "document"}.pdf`)
+        }
       }
       setLoading(false)
       setDone(true)
@@ -192,7 +212,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 <div>
                   <p className="text-sm font-semibold text-gray-800">{downloadName}</p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {downloadUrl ? "Download ke liye ready" : "Admin review mein hai"}
+                    {downloadUrl ? "Download ke liye ready ✅" : "Admin PDF upload kar raha hai..."}
                   </p>
                 </div>
               </div>
@@ -203,11 +223,17 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                   download={downloadName}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
                 >
+                  <Download className="h-4 w-4" />
                   ⬇ Download PDF
                 </a>
               ) : (
-                <div className="text-center text-sm text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-xl py-3 px-4">
-                  ⏳ Admin PDF upload karega — tab yahan Download button aayega
+                <div className="space-y-2">
+                  <div className="text-center text-sm text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-xl py-3 px-4">
+                    ⏳ Admin PDF upload karega — yahan Download button aayega automatically
+                  </div>
+                  <p className="text-center text-xs text-gray-400">
+                    Page band mat karo — PDF ready hone par button dikhe ga
+                  </p>
                 </div>
               )}
 
