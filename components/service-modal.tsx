@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import { FileUp, Lock, X, Download } from "lucide-react"
+import { Lock, X, Download } from "lucide-react"
 import { prices, DEFAULT_PRICE } from "@/lib/services-data"
 import { readStore, subscribeStore } from "@/lib/local-store"
 
@@ -42,23 +42,12 @@ const DEFAULT_FIELD = {
   maxLength: 30,
 }
 
-function fileToDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
-}
-
 export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   const [value, setValue] = useState("")
   const [dob, setDob] = useState("")
   const [password, setPassword] = useState("")
   const [mobile, setMobile] = useState("")
   const [stateName, setStateName] = useState("")
-  const [userFileName, setUserFileName] = useState("")
-  const [userFileUrl, setUserFileUrl] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
@@ -72,8 +61,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       setPassword("")
       setMobile("")
       setStateName("")
-      setUserFileName("")
-      setUserFileUrl("")
       setLoading(false)
       setDone(false)
       setDownloadUrl(null)
@@ -116,39 +103,25 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     setValue(raw.slice(0, field.maxLength))
   }
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 2 * 1024 * 1024) {
-      alert("File 2MB se chhoti upload karo")
-      e.target.value = ""
-      return
-    }
-    setUserFileName(file.name)
-    setUserFileUrl(await fileToDataUrl(file))
-  }
-
   function handleProceed() {
     if (isLLExamPass) {
       if (!value || !dob || !password || mobile.length !== 10 || !stateName) {
         alert("Please fill all required fields")
         return
       }
-    } else if (!value && !userFileName) {
-      alert(`${field.label} enter karo ya PDF/JPG upload karo`)
+    } else if (!value) {
+      alert(`${field.label} enter karo`)
       return
     }
 
     setLoading(true)
 
     onSubmit(charge, {
-      details: value || userFileName || "Uploaded document",
+      details: value,
       dob,
       password,
       mobile,
       stateName,
-      userFileName,
-      userFileUrl,
     })
 
     setTimeout(() => {
@@ -161,7 +134,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
           setDownloadName(req.pdfName ?? "document.pdf")
         } else {
           setDownloadUrl(null)
-          setDownloadName(`${active.service}_${value || "document"}.pdf`)
+          setDownloadName(`${active.service}_${value}.pdf`)
         }
       }
       setLoading(false)
@@ -203,7 +176,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 <div className="text-5xl mb-2">✅</div>
                 <p className="font-bold text-gray-800 text-lg">Request Complete!</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  {active.service} — {value || userFileName}
+                  {active.service} — {value}
                 </p>
               </div>
 
@@ -218,7 +191,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
               </div>
 
               {downloadUrl ? (
-                <a
+                
                   href={downloadUrl}
                   download={downloadName}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
@@ -245,8 +218,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 onClick={() => {
                   setDone(false)
                   setValue("")
-                  setUserFileName("")
-                  setUserFileUrl("")
                 }}
                 className="w-full rounded-xl border border-blue-200 text-blue-600 py-2.5 text-sm hover:bg-blue-50 transition"
               >
@@ -306,19 +277,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 </>
               )}
 
-              {/* File Upload */}
-              <div className="mt-4 rounded-xl border border-dashed border-blue-200 bg-blue-50/60 p-4">
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 hover:bg-blue-50">
-                  <FileUp className="h-4 w-4" />
-                  Retailer PDF/JPG Upload Karein
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFile} className="hidden" />
-                </label>
-                <p className="mt-2 text-center text-xs text-slate-500">
-                  {userFileName ? `Selected: ${userFileName}` : "Optional: customer document attach kar sakte hain"}
-                </p>
-              </div>
-
-              {/* Charge */}
+              {/* Service Charge */}
               <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
                 <span className="text-sm font-medium text-slate-600">Service Charge</span>
                 <span className="font-extrabold text-blue-700">₹{charge}</span>
