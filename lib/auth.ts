@@ -4,9 +4,11 @@ import { supabase } from "@/lib/supabase"
 export type Role = "admin" | "retailer"
 
 export type Session = {
+  id?: string
   role: Role
   mobile: string
   name: string
+  retailerId?: string
 }
 
 export type RegisteredAccount = {
@@ -41,10 +43,10 @@ export async function getRegisteredAccounts(): Promise<RegisteredAccount[]> {
     mobile: u.mobile,
     password: u.password,
     name: u.name,
-    email: u.email,
+    email: u.email ?? "",
     status: u.status,
     balance: Number(u.balance ?? 0),
-    userType: u.retailer_id,
+    userType: u.retailer_id ?? "",
   }))
 }
 
@@ -63,25 +65,25 @@ export async function verifyCredentials(
         name: ADMIN_ACCOUNT.name,
       }
     }
-
     return null
   }
 
   const { data, error } = await supabase
     .from("users")
-    .select("name,mobile,password,status")
+    .select("id,name,mobile,password,status,retailer_id")
     .eq("mobile", cleanMobile)
     .eq("password", password)
-    .single()
+    .maybeSingle()
 
   if (error || !data) return null
-
   if (data.status === "Blocked") return null
 
   return {
+    id: data.id,
     role: "retailer",
     mobile: data.mobile,
     name: data.name || "Retailer",
+    retailerId: data.retailer_id || "",
   }
 }
 
@@ -93,11 +95,7 @@ export async function getSession(): Promise<Session | null> {
 
   try {
     const parsed = JSON.parse(raw) as Session
-
-    if (parsed.role === "admin" || parsed.role === "retailer") {
-      return parsed
-    }
-
+    if (parsed.role === "admin" || parsed.role === "retailer") return parsed
     return null
   } catch {
     return null
