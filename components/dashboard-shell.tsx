@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { LucideIcon } from "lucide-react"
-import { Menu, X, LogOut, Wallet } from "lucide-react"
+import { LogOut, Menu, Wallet, X } from "lucide-react"
 import { logoutAction } from "@/lib/auth-actions"
 
 export type NavItem = {
@@ -50,22 +50,22 @@ export function DashboardShell({
         {nav.map((item) => {
           const Icon = item.icon
           const isActive = active === item.key
+
           return (
             <button
               key={item.key}
+              type="button"
               onClick={() => {
                 onNavigate(item.key)
                 setOpen(false)
               }}
               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                isActive
-                  ? "bg-blue-600 text-white shadow"
-                  : "text-blue-100/80 hover:bg-white/10 hover:text-white"
+                isActive ? "bg-blue-600 text-white shadow" : "text-blue-100/80 hover:bg-white/10 hover:text-white"
               }`}
               aria-current={isActive ? "page" : undefined}
             >
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-              {item.label}
+              <span>{item.label}</span>
             </button>
           )
         })}
@@ -82,12 +82,11 @@ export function DashboardShell({
       </nav>
     </div>
   )
-return (
+
+  return (
     <div className="flex min-h-screen bg-slate-100">
-      {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 bg-slate-900 lg:block">{SidebarContent}</aside>
 
-      {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden="true" />
@@ -99,6 +98,7 @@ return (
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setOpen(true)}
               className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
               aria-label="Open menu"
@@ -109,6 +109,7 @@ return (
               {nav.find((n) => n.key === active)?.label ?? brandLabel}
             </h2>
           </div>
+
           <div className="flex items-center gap-3">
             {typeof balance === "number" && (
               <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 sm:flex">
@@ -117,15 +118,14 @@ return (
             )}
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
-                {userName.charAt(0)}
+                {(userName || "U").charAt(0)}
               </div>
               <span className="hidden text-sm font-medium text-slate-700 sm:inline">{userName}</span>
             </div>
           </div>
         </header>
 
-        {/* Close button visible only inside mobile drawer context */}
-        <button className="sr-only" onClick={() => setOpen(false)} aria-hidden="true">
+        <button className="sr-only" onClick={() => setOpen(false)} aria-hidden="true" type="button">
           <X />
         </button>
 
