@@ -4,7 +4,31 @@ import { useEffect, useState } from "react"
 import { CheckCircle, Clock, Download, LayoutDashboard, Receipt, Wallet, X } from "lucide-react"
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell"
 import { ServiceModal, type ActiveService } from "@/components/service-modal"
-import { CURRENT_USER, makeId, readStore, subscribeStore, today, updateStore, type ServiceRequest } from "@/lib/local-store"
+import { supabase } from "@/lib/supabase"
+
+type UserRow = {
+  id: string
+  retailer_id: string | null
+  name: string | null
+  mobile: string | null
+  balance: number | null
+  status: string | null
+}
+
+type ServiceRequestRow = {
+  id: string
+  user_id: string | null
+  service: string | null
+  category: string | null
+  details: string | null
+  amount: number | null
+  status: string | null
+  user_file_name: string | null
+  user_file_url: string | null
+  pdf_name: string | null
+  pdf_url: string | null
+  created_at: string | null
+}
 
 const SERVICES = [
   { id: "voter-pdf", category: "Voter Services", name: "Voter PDF Original", icon: "🗳️" },
@@ -34,31 +58,25 @@ function QRModal({
   const [utr, setUtr] = useState("")
   const [submitted, setSubmitted] = useState(false)
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (utr.trim().length < 6) {
       alert("Sahi UTR/Transaction ID dalein")
       return
     }
 
-    onSubmit(utr.trim())
-    setSubmitted(true)
+    const ok = await onSubmit(utr.trim())
+    if (ok !== false) setSubmitted(true)
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-5 py-4 text-white">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/70">Payment</p>
+            <p className="text-xs font-semibold uppercase text-white/70">Payment</p>
             <h3 className="text-lg font-extrabold">₹{amount} Add Karein</h3>
           </div>
-
-          <button onClick={onClose} className="text-white/80 hover:text-white">
+          <button onClick={onClose}>
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -68,13 +86,8 @@ function QRModal({
             <div className="space-y-3 py-6 text-center">
               <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
               <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
-              <p className="text-sm text-gray-500">Admin approve karega — phir balance add hoga</p>
-              <p className="text-xs text-gray-400">UTR: {utr}</p>
-
-              <button
-                onClick={onClose}
-                className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white transition hover:bg-blue-700"
-              >
+              <p className="text-sm text-gray-500">Admin approve karega, phir balance add hoga.</p>
+              <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">
                 Theek Hai
               </button>
             </div>
@@ -88,37 +101,22 @@ function QRModal({
 
               <div className="mb-4 flex flex-col items-center">
                 <div className="overflow-hidden rounded-2xl border-4 border-blue-100 shadow-md">
-                  <img
-                    src="/images/payment-qr.jpeg"
-                    alt="PhonePe QR"
-                    className="h-56 w-56 object-contain"
-                  />
+                  <img src="/images/payment-qr.jpeg" alt="Payment QR" className="h-56 w-56 object-contain" />
                 </div>
-
                 <p className="mt-2 text-sm font-bold text-gray-700">Irshad Enterprises</p>
                 <p className="text-xs text-gray-400">PhonePe • BHIM UPI</p>
               </div>
 
-              <div className="mb-4 space-y-1 rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
-                <p>1️⃣ QR scan karke ₹{amount} pay karein</p>
-                <p>2️⃣ Transaction ID / UTR copy karein</p>
-                <p>3️⃣ Neeche paste karke Submit karein</p>
-              </div>
-
-              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
-                UTR / Transaction ID *
-              </label>
-
               <input
                 value={utr}
                 onChange={(e) => setUtr(e.target.value)}
-                placeholder="Transaction ID dalein..."
+                placeholder="Transaction ID / UTR"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
 
               <button
                 onClick={handleSubmit}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg transition hover:opacity-90"
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white"
               >
                 Submit Wallet Request ₹{amount}
               </button>
@@ -130,34 +128,50 @@ function QRModal({
   )
 }
 
-export function RetailerDashboard({ userName }: { userName?: string }) {
+export function RetailerDashboard({
+  userName,
+  userMobile,
+}: {
+  userName?: string
+  userMobile: string
+}) {
   const [activePage, setActivePage] = useState("services")
+  const [user, setUser] = useState<UserRow | null>(null)
   const [balance, setBalance] = useState(0)
-  const [txCount, setTxCount] = useState(0)
-  const [pendingCount, setPendingCount] = useState(0)
-  const [myRequests, setMyRequests] = useState<ServiceRequest[]>([])
+  const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
 
   const [selectedAmount, setSelectedAmount] = useState(100)
   const [customAmount, setCustomAmount] = useState("100")
   const [showQR, setShowQR] = useState(false)
 
+  async function loadData() {
+    const { data: userData, error: userError } = await supabase
+      .from("users")
+      .select("id,retailer_id,name,mobile,balance,status")
+      .eq("mobile", userMobile)
+      .single()
+
+    if (userError || !userData) {
+      alert("User data nahi mila. Dobara login karein.")
+      return
+    }
+
+    setUser(userData as UserRow)
+    setBalance(Number(userData.balance ?? 0))
+
+    const { data: reqData } = await supabase
+      .from("service_requests")
+      .select("*")
+      .eq("user_id", userData.id)
+      .order("created_at", { ascending: false })
+
+    setMyRequests((reqData as ServiceRequestRow[]) ?? [])
+  }
+
   useEffect(() => {
     loadData()
-    return subscribeStore(loadData)
   }, [])
-
-  function loadData() {
-    const store = readStore()
-    const user = store.users.find((u) => u.id === CURRENT_USER.id)
-
-    setBalance(user?.balance ?? 0)
-
-    const myReqs = store.serviceRequests.filter((r) => r.userId === CURRENT_USER.id)
-    setMyRequests(myReqs)
-    setTxCount(myReqs.filter((r) => r.status === "Completed").length)
-    setPendingCount(myReqs.filter((r) => r.status === "Pending").length)
-  }
 
   function handleAmountSelect(amt: number) {
     setSelectedAmount(amt)
@@ -182,39 +196,40 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
     setShowQR(true)
   }
 
-  function handleWalletSubmit(utr: string) {
-    const amt = selectedAmount
+  async function handleWalletSubmit(utr: string) {
+    if (!user) {
+      alert("User data nahi mila")
+      return false
+    }
 
-    updateStore((s) => {
-      const alreadyPending = s.walletRequests.some(
-        (w) => w.userId === CURRENT_USER.id && w.utr === utr && w.status === "Pending",
-      )
-
-      if (alreadyPending) {
-        alert("Ye UTR already submit ho chuka hai.")
-        return s
-      }
-
-      return {
-        ...s,
-        walletRequests: [
-          ...s.walletRequests,
-          {
-            id: makeId("WLT"),
-            userId: CURRENT_USER.id,
-            user: CURRENT_USER.name,
-            amount: amt,
-            utr,
-            method: "PhonePe UPI",
-            date: today(),
-            status: "Pending",
-          },
-        ],
-      }
+    const { error } = await supabase.from("wallet_requests").insert({
+      user_id: user.id,
+      amount: selectedAmount,
+      utr,
+      method: "PhonePe UPI",
+      status: "Pending",
     })
+
+    if (error) {
+      alert(error.message)
+      return false
+    }
+
+    await loadData()
+    return true
   }
 
-  function handleSubmit(charge: number, payload: any) {
+  async function handleSubmit(charge: number, payload: any) {
+    if (!user) {
+      alert("User data nahi mila. Dobara login karein.")
+      return
+    }
+
+    if (user.status === "Blocked") {
+      alert("Aapka account blocked hai. Admin se contact karein.")
+      return
+    }
+
     if (balance < charge) {
       alert(`Wallet balance kam hai. Service charge ₹${charge} hai. Pehle Add Balance karein.`)
       setActive(null)
@@ -222,56 +237,39 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
       return
     }
 
-    updateStore((s) => {
-      const user = s.users.find((u) => u.id === CURRENT_USER.id)
+    const newBalance = Math.max(0, balance - charge)
 
-      if (!user) {
-        alert("User account nahi mila. Dobara login karein.")
-        return s
-      }
+    const { error: balanceError } = await supabase
+      .from("users")
+      .update({ balance: newBalance })
+      .eq("id", user.id)
 
-      if (user.status === "Blocked") {
-        alert("Aapka account blocked hai. Admin se contact karein.")
-        return s
-      }
+    if (balanceError) {
+      alert(balanceError.message)
+      return
+    }
 
-      if (user.balance < charge) {
-        alert(`Wallet balance kam hai. Service charge ₹${charge} hai. Pehle Add Balance karein.`)
-        return s
-      }
-
-      const updatedUsers = s.users.map((u) =>
-        u.id === CURRENT_USER.id ? { ...u, balance: Math.max(0, u.balance - charge) } : u,
-      )
-
-      const newReq: ServiceRequest = {
-        id: makeId("SRQ"),
-        userId: CURRENT_USER.id,
-        user: CURRENT_USER.name,
-        service: active?.service ?? "",
-        category: active?.category ?? "",
-        amount: charge,
-        date: today(),
-        status: "Pending",
-        details: payload.details,
-        dob: payload.dob,
-        mobile: payload.mobile,
-        stateName: payload.stateName,
-        userFileName: payload.userFileName,
-        userFileUrl: payload.userFileUrl,
-      }
-
-      alert("Request submit ho gayi. Admin complete karega to download button dikhega.")
-
-      return {
-        ...s,
-        users: updatedUsers,
-        serviceRequests: [...s.serviceRequests, newReq],
-      }
+    const { error: requestError } = await supabase.from("service_requests").insert({
+      user_id: user.id,
+      service: active?.service ?? "",
+      category: active?.category ?? "",
+      details: payload.details,
+      amount: charge,
+      status: "Pending",
+      user_file_name: payload.userFileName ?? null,
+      user_file_url: payload.userFileUrl ?? null,
     })
 
+    if (requestError) {
+      await supabase.from("users").update({ balance }).eq("id", user.id)
+      alert(requestError.message)
+      return
+    }
+
+    alert("Request submit ho gayi. Admin complete karega to download button dikhega.")
     setActive(null)
     setActivePage("transactions")
+    await loadData()
   }
 
   const grouped = CATEGORIES.map((cat) => ({
@@ -280,6 +278,8 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
     services: SERVICES.filter((s) => s.category === cat),
   }))
 
+  const txCount = myRequests.filter((r) => r.status === "Completed").length
+  const pendingCount = myRequests.filter((r) => r.status === "Pending").length
   const finalAmount = parseInt(customAmount) || selectedAmount
 
   return (
@@ -299,17 +299,14 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
               <div className="mb-1 text-xs opacity-90">Wallet Balance</div>
               <div className="text-2xl font-medium">₹{balance}</div>
             </div>
-
             <div className="rounded-xl bg-blue-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Total Services</div>
               <div className="text-2xl font-medium">{SERVICES.length}</div>
             </div>
-
             <div className="rounded-xl bg-purple-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Transactions</div>
               <div className="text-2xl font-medium">{txCount}</div>
             </div>
-
             <div className="rounded-xl bg-orange-400 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Pending</div>
               <div className="text-2xl font-medium">{pendingCount}</div>
@@ -345,7 +342,7 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
                     <button
                       key={svc.id}
                       onClick={() => setActive({ service: svc.name, category: svc.category })}
-                      className="flex w-full items-center justify-between border-t border-white/10 px-4 py-3 text-left transition-colors hover:bg-white/5"
+                      className="flex w-full items-center justify-between border-t border-white/10 px-4 py-3 text-left hover:bg-white/5"
                     >
                       <span className="text-xs text-[#cdd6e4]">{svc.name}</span>
                       <span className="text-sm text-blue-400">›</span>
@@ -366,51 +363,38 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
               <p className="text-3xl font-extrabold text-slate-800">₹{balance}</p>
             </div>
 
-            <div>
-              <p className="mb-2 text-sm font-semibold text-slate-700">Amount Select Karein</p>
-              <div className="grid grid-cols-3 gap-2">
-                {QUICK_AMOUNTS.map((amt) => (
-                  <button
-                    key={amt}
-                    onClick={() => handleAmountSelect(amt)}
-                    className={`rounded-xl border py-2.5 text-sm font-bold transition ${
-                      selectedAmount === amt
-                        ? "border-blue-600 bg-blue-600 text-white shadow"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-blue-400"
-                    }`}
-                  >
-                    ₹{amt}
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-3 gap-2">
+              {QUICK_AMOUNTS.map((amt) => (
+                <button
+                  key={amt}
+                  onClick={() => handleAmountSelect(amt)}
+                  className={`rounded-xl border py-2.5 text-sm font-bold ${
+                    selectedAmount === amt
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-white text-slate-700"
+                  }`}
+                >
+                  ₹{amt}
+                </button>
+              ))}
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Ya Custom Amount Likho (₹50 – ₹3000)
-              </label>
-
-              <input
-                type="number"
-                min={50}
-                max={3000}
-                value={customAmount}
-                onChange={(e) => handleCustomChange(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                placeholder="Amount dalein..."
-              />
-            </div>
+            <input
+              type="number"
+              min={50}
+              max={3000}
+              value={customAmount}
+              onChange={(e) => handleCustomChange(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"
+              placeholder="Amount dalein..."
+            />
 
             <button
               onClick={handleAddMoney}
-              className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-base font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90"
+              className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-base font-bold text-white"
             >
               Add Money ₹{finalAmount >= 50 && finalAmount <= 3000 ? finalAmount : "---"}
             </button>
-
-            <p className="text-center text-xs text-slate-400">
-              QR scan karein → PhonePe se pay karein → UTR submit karein → Admin approve karega
-            </p>
           </div>
         </div>
       )}
@@ -422,9 +406,7 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
           </div>
 
           {myRequests.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              Abhi koi request nahi hai. Services se request karein.
-            </div>
+            <div className="p-8 text-center text-sm text-slate-500">Abhi koi request nahi hai.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -434,40 +416,25 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
                     <th className="px-4 py-3">Service</th>
                     <th className="px-4 py-3">Details</th>
                     <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Download</th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                  {[...myRequests].reverse().map((r) => (
+                  {myRequests.map((r) => (
                     <tr key={r.id} className="text-slate-700">
-                      <td className="px-4 py-3 font-mono text-xs">{r.id}</td>
+                      <td className="px-4 py-3 font-mono text-xs">{r.id.slice(0, 8)}</td>
                       <td className="px-4 py-3 font-medium">{r.service}</td>
                       <td className="px-4 py-3 text-xs text-slate-500">{r.details}</td>
                       <td className="px-4 py-3">₹{r.amount}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{r.date}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            r.status === "Completed"
-                              ? "bg-emerald-100 text-emerald-700"
-                              : r.status === "Pending"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-red-100 text-red-700"
-                          }`}
-                        >
-                          {r.status}
-                        </span>
-                      </td>
-
+                      <td className="px-4 py-3">{r.status}</td>
                       <td className="px-4 py-3 text-right">
-                        {r.pdfUrl ? (
+                        {r.pdf_url ? (
                           <a
-                            href={r.pdfUrl}
-                            download={r.pdfName ?? "zor-print-document.pdf"}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-green-700"
+                            href={r.pdf_url}
+                            download={r.pdf_name ?? "zor-print-document.pdf"}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white"
                           >
                             <Download className="h-3.5 w-3.5" />
                             Download
@@ -496,9 +463,7 @@ export function RetailerDashboard({ userName }: { userName?: string }) {
         <QRModal
           amount={selectedAmount}
           onClose={() => setShowQR(false)}
-          onSubmit={(utr) => {
-            handleWalletSubmit(utr)
-          }}
+          onSubmit={handleWalletSubmit}
         />
       )}
     </DashboardShell>
