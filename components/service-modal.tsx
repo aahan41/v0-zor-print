@@ -188,9 +188,9 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 </div>
               </div>
 
-              {downloadUrl ? (
+              {downloadUrl ? (<a
                 
-                  href={downloadUrl}
+                  href={downloadUrl} 
                   download={downloadName}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
                 >
