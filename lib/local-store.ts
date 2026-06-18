@@ -54,6 +54,7 @@ export type ZorStore = {
   walletRequests: WalletRequest[]
   serviceRequests: ServiceRequest[]
   complaints: Complaint[]
+  announcements: string[]
 }
 
 export const CURRENT_USER: StoreUser = {
@@ -72,6 +73,7 @@ const defaultStore: ZorStore = {
   walletRequests: [],
   serviceRequests: [],
   complaints: [],
+  announcements: [],
 }
 
 export function today() {
@@ -100,6 +102,7 @@ export function readStore(): ZorStore {
       walletRequests: parsed.walletRequests ?? [],
       serviceRequests: parsed.serviceRequests ?? [],
       complaints: parsed.complaints ?? [],
+      announcements: parsed.announcements ?? [],
     }
   } catch {
     localStorage.setItem(STORE_KEY, JSON.stringify(defaultStore))
@@ -109,6 +112,7 @@ export function readStore(): ZorStore {
 
 export function writeStore(store: ZorStore) {
   if (typeof window === "undefined") return
+
   localStorage.setItem(STORE_KEY, JSON.stringify(store))
   window.dispatchEvent(new Event("zor-store-update"))
 }
