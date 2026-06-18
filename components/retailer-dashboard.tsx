@@ -53,19 +53,27 @@ function QRModal({
 }: {
   amount: number
   onClose: () => void
-  onSubmit: (utr: string) => void
+  onSubmit: (utr: string) => Promise<boolean>
 }) {
   const [utr, setUtr] = useState("")
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit() {
-    if (utr.trim().length < 6) {
+    const cleanUtr = utr.trim().toUpperCase()
+
+    if (cleanUtr.length < 6) {
       alert("Sahi UTR/Transaction ID dalein")
       return
     }
 
-    const ok = await onSubmit(utr.trim())
-    if (ok !== false) setSubmitted(true)
+    if (submitting || submitted) return
+
+    setSubmitting(true)
+    const ok = await onSubmit(cleanUtr)
+    setSubmitting(false)
+
+    if (ok) setSubmitted(true)
   }
 
   return (
@@ -86,7 +94,7 @@ function QRModal({
             <div className="space-y-3 py-6 text-center">
               <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
               <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
-              <p className="text-sm text-gray-500">Admin approve karega, phir balance add hoga.</p>
+              <p className="text-sm text-gray-500">Admin verify karke approve karega.</p>
               <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">
                 Theek Hai
               </button>
@@ -109,16 +117,17 @@ function QRModal({
 
               <input
                 value={utr}
-                onChange={(e) => setUtr(e.target.value)}
+                onChange={(e) => setUtr(e.target.value.toUpperCase())}
                 placeholder="Transaction ID / UTR"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
 
               <button
                 onClick={handleSubmit}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white"
+                disabled={submitting || submitted}
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Submit Wallet Request ₹{amount}
+                {submitting ? "Submitting..." : `Submit Wallet Request ₹${amount}`}
               </button>
             </>
           )}
@@ -179,9 +188,8 @@ export function RetailerDashboard({
   }
 
   function handleCustomChange(val: string) {
-    const num = parseInt(val) || 0
     setCustomAmount(val)
-    setSelectedAmount(num)
+    setSelectedAmount(parseInt(val) || 0)
   }
 
   function handleAddMoney() {
@@ -196,16 +204,30 @@ export function RetailerDashboard({
     setShowQR(true)
   }
 
-  async function handleWalletSubmit(utr: string) {
+  async function handleWalletSubmit(utr: string): Promise<boolean> {
     if (!user) {
       alert("User data nahi mila")
+      return false
+    }
+
+    const cleanUtr = utr.trim().toUpperCase()
+
+    const { data: existing } = await supabase
+      .from("wallet_requests")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("utr", cleanUtr)
+      .maybeSingle()
+
+    if (existing) {
+      alert("Ye UTR pehle se submit ho chuka hai. Duplicate request allowed nahi hai.")
       return false
     }
 
     const { error } = await supabase.from("wallet_requests").insert({
       user_id: user.id,
       amount: selectedAmount,
-      utr,
+      utr: cleanUtr,
       method: "PhonePe UPI",
       status: "Pending",
     })
