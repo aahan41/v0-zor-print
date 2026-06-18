@@ -134,7 +134,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       userFileUrl,
     })
 
-    // Admin ka uploaded PDF check karo
     setTimeout(() => {
       const store = readStore()
       const req = store.serviceRequests[store.serviceRequests.length - 1]
@@ -177,7 +176,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
         </div>
 
         <div className="p-5">
-          {/* DONE STATE — Download Button */}
+          {/* DONE STATE */}
           {done ? (
             <div className="space-y-4">
               <div className="text-center py-4">
@@ -199,7 +198,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
               </div>
 
               {downloadUrl ? (
-                
+                <a
                   href={downloadUrl}
                   download={downloadName}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
