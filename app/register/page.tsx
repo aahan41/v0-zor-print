@@ -1,52 +1,17 @@
 "use client"
 
+import type React from "react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Phone, Lock, Eye, EyeOff, UserPlus, Store, ShieldCheck } from "lucide-react"
-
-type RegisteredAccount = {
-  name: string
-  mobile: string
-  password: string
-  userType: "retailer" | "distributor"
-  balance: number
-  status: "Active" | "Blocked"
-  createdAt: string
-}
-
-function getCookie(name: string) {
-  if (typeof document === "undefined") return null
-
-  const value = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith(`${name}=`))
-    ?.split("=")[1]
-
-  return value ?? null
-}
-
-function getAccounts(): RegisteredAccount[] {
-  const raw = getCookie("zor_accounts")
-  if (!raw) return []
-
-  try {
-    return JSON.parse(decodeURIComponent(raw)) as RegisteredAccount[]
-  } catch {
-    return []
-  }
-}
-
-function saveAccounts(accounts: RegisteredAccount[]) {
-  document.cookie = `zor_accounts=${encodeURIComponent(
-    JSON.stringify(accounts),
-  )}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`
-}
+import { supabase } from "@/lib/supabase"
 
 export default function RegisterPage() {
   const router = useRouter()
 
   const [showPw, setShowPw] = useState(false)
   const [showCpw, setShowCpw] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [form, setForm] = useState({
     name: "",
@@ -58,16 +23,16 @@ export default function RegisterPage() {
 
   function handle(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target
-
     setForm((prev) => ({
       ...prev,
       [name]: name === "mobile" ? value.replace(/\D/g, "").slice(0, 10) : value,
     }))
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError("")
+    setLoading(true)
 
     const name = form.name.trim()
     const mobile = form.mobile.trim()
@@ -77,54 +42,66 @@ export default function RegisterPage() {
 
     if (!name || !mobile || !password || !confirmPassword || !userType) {
       setError("Sab fields bharo")
+      setLoading(false)
       return
     }
 
     if (!/^\d{10}$/.test(mobile)) {
       setError("Valid 10 digit mobile number dalo")
+      setLoading(false)
       return
     }
 
     if (password.length < 6) {
       setError("Password minimum 6 character ka hona chahiye")
+      setLoading(false)
       return
     }
 
     if (password !== confirmPassword) {
       setError("Passwords match nahi kar rahe")
+      setLoading(false)
       return
     }
 
-    const existing = getAccounts()
+    const { data: existing } = await supabase
+      .from("users")
+      .select("id")
+      .eq("mobile", mobile)
+      .maybeSingle()
 
-    const alreadyExists = existing.some((account) => account.mobile === mobile)
-
-    if (alreadyExists) {
+    if (existing) {
       setError("Is mobile number se account already registered hai")
+      setLoading(false)
       return
     }
 
-    const newAccount: RegisteredAccount = {
+    const retailerId = `${userType === "distributor" ? "DST" : "RTL"}${Date.now()
+      .toString()
+      .slice(-6)}`
+
+    const { error: insertError } = await supabase.from("users").insert({
+      retailer_id: retailerId,
       name,
       mobile,
       password,
-      userType,
+      email: "",
       balance: 0,
       status: "Active",
-      createdAt: new Date().toISOString(),
-    }
+    })
 
-    saveAccounts([...existing, newAccount])
+    if (insertError) {
+      setError(insertError.message || "Account create nahi ho paya")
+      setLoading(false)
+      return
+    }
 
     router.push("/login")
   }
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,theme(colors.blue.900/0.5),transparent_60%)]"
-        aria-hidden="true"
-      />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,theme(colors.blue.900/0.5),transparent_60%)]" />
 
       <div className="relative z-10 w-full max-w-md">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 shadow-2xl backdrop-blur">
@@ -132,31 +109,22 @@ export default function RegisterPage() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-2xl font-extrabold text-white shadow-lg ring-1 ring-white/20">
               Z
             </div>
-
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-white">
-                Zor Print
-              </h1>
+              <h1 className="text-2xl font-extrabold tracking-tight text-white">Zor Print</h1>
               <p className="text-sm text-blue-100/80">Create Your Account</p>
             </div>
           </div>
 
           <form onSubmit={submit} className="space-y-4 px-8 py-7">
             {error && (
-              <p
-                className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300"
-                role="alert"
-              >
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
                 {error}
               </p>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-200">
-                  Full Name *
-                </label>
-
+                <label className="text-sm font-medium text-slate-200">Full Name *</label>
                 <input
                   name="name"
                   value={form.name}
@@ -167,13 +135,9 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-200">
-                  Phone *
-                </label>
-
+                <label className="text-sm font-medium text-slate-200">Phone *</label>
                 <div className="relative">
                   <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
                   <input
                     name="mobile"
                     value={form.mobile}
@@ -188,18 +152,13 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-slate-200">
-                User Type *
-              </label>
-
+              <label className="text-sm font-medium text-slate-200">User Type *</label>
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-800/80 p-1">
                 <button
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, userType: "retailer" }))}
                   className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                    form.userType === "retailer"
-                      ? "bg-blue-600 text-white shadow"
-                      : "text-slate-300 hover:text-white"
+                    form.userType === "retailer" ? "bg-blue-600 text-white shadow" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   <Store className="h-4 w-4" />
@@ -210,9 +169,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={() => setForm((prev) => ({ ...prev, userType: "distributor" }))}
                   className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                    form.userType === "distributor"
-                      ? "bg-blue-600 text-white shadow"
-                      : "text-slate-300 hover:text-white"
+                    form.userType === "distributor" ? "bg-blue-600 text-white shadow" : "text-slate-300 hover:text-white"
                   }`}
                 >
                   <ShieldCheck className="h-4 w-4" />
@@ -222,89 +179,79 @@ export default function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-200">
-                  Password *
-                </label>
+              <PasswordInput
+                label="Password *"
+                name="password"
+                value={form.password}
+                show={showPw}
+                onChange={handle}
+                onToggle={() => setShowPw(!showPw)}
+              />
 
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                  <input
-                    name="password"
-                    type={showPw ? "text" : "password"}
-                    value={form.password}
-                    onChange={handle}
-                    placeholder="Password"
-                    className="w-full rounded-xl border border-white/10 bg-slate-800/80 py-2.5 pl-9 pr-9 text-sm text-white placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
-                  >
-                    {showPw ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-slate-200">
-                  Confirm Password *
-                </label>
-
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                  <input
-                    name="confirmPassword"
-                    type={showCpw ? "text" : "password"}
-                    value={form.confirmPassword}
-                    onChange={handle}
-                    placeholder="Confirm"
-                    className="w-full rounded-xl border border-white/10 bg-slate-800/80 py-2.5 pl-9 pr-9 text-sm text-white placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowCpw(!showCpw)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
-                  >
-                    {showCpw ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+              <PasswordInput
+                label="Confirm Password *"
+                name="confirmPassword"
+                value={form.confirmPassword}
+                show={showCpw}
+                onChange={handle}
+                onToggle={() => setShowCpw(!showCpw)}
+              />
             </div>
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-900/40 transition hover:opacity-95"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-900/40 transition hover:opacity-95 disabled:opacity-60"
             >
               <UserPlus className="h-4 w-4" />
-              Create Account
+              {loading ? "Creating..." : "Create Account"}
             </button>
           </form>
         </div>
 
         <p className="mt-4 text-center text-sm text-slate-400">
           Already have an account?{" "}
-          <a
-            href="/login"
-            className="font-semibold text-blue-400 transition hover:text-blue-300"
-          >
+          <a href="/login" className="font-semibold text-blue-400 transition hover:text-blue-300">
             Login Here
           </a>
         </p>
       </div>
     </main>
+  )
+}
+
+function PasswordInput({
+  label,
+  name,
+  value,
+  show,
+  onChange,
+  onToggle,
+}: {
+  label: string
+  name: string
+  value: string
+  show: boolean
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onToggle: () => void
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-sm font-medium text-slate-200">{label}</label>
+      <div className="relative">
+        <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          name={name}
+          type={show ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          placeholder={label}
+          className="w-full rounded-xl border border-white/10 bg-slate-800/80 py-2.5 pl-9 pr-9 text-sm text-white placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/40"
+        />
+        <button type="button" onClick={onToggle} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+          {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+    </div>
   )
 }
