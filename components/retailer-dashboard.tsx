@@ -603,8 +603,9 @@ export function RetailerDashboard({
                                 key={item.label}
                                 onClick={() =>
                                   setActive({
-                                    service: `${svc.name} - ${item.label}`,
+                                    service: svc.name,
                                     category: svc.category,
+                                    selectedVehicleType: item.label,
                                   })
                                 }
                                 className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:bg-white/10"
