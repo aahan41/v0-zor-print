@@ -51,6 +51,12 @@ type ComplaintRow = {
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
+const CATEGORY_IMAGES: Record<string, string> = {
+  "Voter Services": "/images/voter.jpg",
+  "Learning Exam": "/images/ll-exam.jpg",
+  "MCD Services": "/images/delhi-mcd-birth.png",
+}
+
 const NAV: NavItem[] = [
   { key: "services", label: "All Services", icon: LayoutDashboard },
   { key: "addbalance", label: "Add Balance", icon: Wallet },
@@ -530,8 +536,12 @@ export function RetailerDashboard({
               {grouped.map((group) => (
                 <div key={group.category} className="overflow-hidden rounded-xl border border-[#1e3a5f] bg-[#0d1b2e]">
                   <div className="p-5 text-center">
-                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-white/10 text-2xl">
-                      📄
+                    <div className="mx-auto mb-3 h-16 w-16 overflow-hidden rounded-full border-2 border-white/20 bg-white/10">
+                      <img
+                        src={CATEGORY_IMAGES[group.category] || "/images/voter.jpg"}
+                        alt={group.category}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
                     <div className="text-xs text-blue-400">{group.services.length} services</div>
@@ -570,9 +580,7 @@ export function RetailerDashboard({
                   key={amt}
                   onClick={() => handleAmountSelect(amt)}
                   className={`rounded-xl border py-2.5 text-sm font-bold ${
-                    selectedAmount === amt
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-200 bg-white text-slate-700"
+                    selectedAmount === amt ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
                   ₹{amt}
