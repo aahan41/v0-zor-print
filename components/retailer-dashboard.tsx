@@ -55,6 +55,7 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "Voter Services": "/images/voter.jpg",
   "Learning Exam": "/images/ll-exam.jpg",
   "MCD Services": "/images/delhi-mcd-birth.png",
+  "PUC Services": "/images/puc.png",
 }
 
 const NAV: NavItem[] = [
@@ -540,7 +541,7 @@ export function RetailerDashboard({
                       <img
                         src={CATEGORY_IMAGES[group.category] || "/images/voter.jpg"}
                         alt={group.category}
-                       className="h-full w-full object-contain p-1"
+                        className="h-full w-full object-contain p-1"
                       />
                     </div>
                     <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
@@ -691,6 +692,7 @@ export function RetailerDashboard({
         onClose={() => setActive(null)}
         onSubmit={handleSubmit}
         serviceRate={active ? getServiceRate(active.service) : undefined}
+        walletBalance={balance}
       />
 
       {showQR && <QRModal amount={selectedAmount} onClose={() => setShowQR(false)} onSubmit={handleWalletSubmit} />}
