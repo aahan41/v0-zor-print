@@ -151,7 +151,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isLLExamPass = active.service === "LL Exam Pass"
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
-  const isPucApply = active.service === "Vehicle PUC Apply"
+  const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
   const pucCharge = PUC_VEHICLE_FEES[vehicleType] ?? 0
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -189,7 +189,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setUploading(false)
 
       const details = [
-        `Service: Vehicle PUC Apply`,
+        `Service: PUC Certificate`,
         `Vehicle Type: ${vehicleType}`,
         `Fuel Type: ${fuelType}`,
         `Vehicle Number: ${vehicleNumber.toUpperCase()}`,
@@ -309,7 +309,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{active.category}</p>
               <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
-                {isDelhiMCDBirth ? "Delhi MCD Birth Certificate Form" : isPucApply ? "Vehicle PUC Apply" : active.service}
+                {isDelhiMCDBirth ? "Delhi MCD Birth Certificate Form" : isPucApply ? "PUC Certificate Apply" : active.service}
               </h3>
             </div>
           </div>
@@ -360,7 +360,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h4 className="mb-4 text-sm font-bold text-slate-800">🚗 Enter PUC Details</h4>
+                    <h4 className="mb-4 text-sm font-bold text-slate-800">🚗 PUC Certificate Apply</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
