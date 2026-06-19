@@ -32,7 +32,6 @@ type ServiceRequestRow = {
   created_at: string | null
 }
 
-// Live service type from Supabase
 type DbService = {
   id: string
   name: string
@@ -65,11 +64,16 @@ function QRModal({
 
   async function handleSubmit() {
     const cleanUtr = utr.trim().toUpperCase()
-    if (cleanUtr.length < 6) { alert("Sahi UTR/Transaction ID dalein"); return }
+    if (cleanUtr.length < 6) {
+      alert("Sahi UTR/Transaction ID dalein")
+      return
+    }
     if (submitting || submitted) return
+
     setSubmitting(true)
     const ok = await onSubmit(cleanUtr)
     setSubmitting(false)
+
     if (ok) setSubmitted(true)
   }
 
@@ -81,7 +85,9 @@ function QRModal({
             <p className="text-xs font-semibold uppercase text-white/70">Payment</p>
             <h3 className="text-lg font-extrabold">₹{amount} Add Karein</h3>
           </div>
-          <button onClick={onClose}><X className="h-6 w-6" /></button>
+          <button onClick={onClose}>
+            <X className="h-6 w-6" />
+          </button>
         </div>
 
         <div className="p-5">
@@ -90,13 +96,18 @@ function QRModal({
               <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
               <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
               <p className="text-sm text-gray-500">Admin verify karke approve karega.</p>
-              <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">Theek Hai</button>
+              <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">
+                Theek Hai
+              </button>
             </div>
           ) : (
             <>
               <div className="mb-4 text-center">
-                <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-5 py-1.5 text-lg font-bold text-blue-700">₹{amount}</span>
+                <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-5 py-1.5 text-lg font-bold text-blue-700">
+                  ₹{amount}
+                </span>
               </div>
+
               <div className="mb-4 flex flex-col items-center">
                 <div className="overflow-hidden rounded-2xl border-4 border-blue-100 shadow-md">
                   <img src="/images/payment-qr.jpeg" alt="Payment QR" className="h-56 w-56 object-contain" />
@@ -104,12 +115,14 @@ function QRModal({
                 <p className="mt-2 text-sm font-bold text-gray-700">Irshad Enterprises</p>
                 <p className="text-xs text-gray-400">PhonePe • BHIM UPI</p>
               </div>
+
               <input
                 value={utr}
                 onChange={(e) => setUtr(e.target.value.toUpperCase())}
                 placeholder="Transaction ID / UTR"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
+
               <button
                 onClick={handleSubmit}
                 disabled={submitting || submitted}
@@ -138,7 +151,6 @@ export function RetailerDashboard({
   const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
 
-  // Live services from Supabase
   const [dbServices, setDbServices] = useState<DbService[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -173,11 +185,20 @@ export function RetailerDashboard({
 
   async function loadServices() {
     setServicesLoading(true)
+
     const { data, error } = await supabase
-  .from("services")
-  .select("*")
-  .order("category")
-    setDbServices((data as DbService[]) ?? [])
+      .from("services")
+      .select("*")
+      .eq("active", true)
+      .order("category")
+
+    if (error) {
+      console.error(error)
+      setDbServices([])
+    } else {
+      setDbServices((data as DbService[]) ?? [])
+    }
+
     setServicesLoading(false)
   }
 
@@ -186,11 +207,10 @@ export function RetailerDashboard({
     loadServices()
   }, [])
 
-  // Group live services by category
   const filteredServices = dbServices.filter(
     (s) =>
       s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.category.toLowerCase().includes(searchQuery.toLowerCase())
+      s.category.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
   const grouped = filteredServices.reduce<{ category: string; services: DbService[] }[]>((acc, svc) => {
@@ -215,14 +235,22 @@ export function RetailerDashboard({
 
   function handleAddMoney() {
     const amt = parseInt(customAmount) || selectedAmount
-    if (amt < 50 || amt > 3000) { alert("Amount ₹50 se ₹3000 ke beech hona chahiye"); return }
+    if (amt < 50 || amt > 3000) {
+      alert("Amount ₹50 se ₹3000 ke beech hona chahiye")
+      return
+    }
     setSelectedAmount(amt)
     setShowQR(true)
   }
 
   async function handleWalletSubmit(utr: string): Promise<boolean> {
-    if (!user) { alert("User data nahi mila"); return false }
+    if (!user) {
+      alert("User data nahi mila")
+      return false
+    }
+
     const cleanUtr = utr.trim().toUpperCase()
+
     const { data: existing } = await supabase
       .from("wallet_requests")
       .select("id")
@@ -230,7 +258,10 @@ export function RetailerDashboard({
       .eq("utr", cleanUtr)
       .maybeSingle()
 
-    if (existing) { alert("Ye UTR pehle se submit ho chuka hai. Duplicate request allowed nahi hai."); return false }
+    if (existing) {
+      alert("Ye UTR pehle se submit ho chuka hai. Duplicate request allowed nahi hai.")
+      return false
+    }
 
     const { error } = await supabase.from("wallet_requests").insert({
       user_id: user.id,
@@ -240,14 +271,26 @@ export function RetailerDashboard({
       status: "Pending",
     })
 
-    if (error) { alert(error.message); return false }
+    if (error) {
+      alert(error.message)
+      return false
+    }
+
     await loadData()
     return true
   }
 
   async function handleSubmit(charge: number, payload: any) {
-    if (!user) { alert("User data nahi mila. Dobara login karein."); return }
-    if (user.status === "Blocked") { alert("Aapka account blocked hai. Admin se contact karein."); return }
+    if (!user) {
+      alert("User data nahi mila. Dobara login karein.")
+      return
+    }
+
+    if (user.status === "Blocked") {
+      alert("Aapka account blocked hai. Admin se contact karein.")
+      return
+    }
+
     if (balance < charge) {
       alert(`Wallet balance kam hai. Service charge ₹${charge} hai. Pehle Add Balance karein.`)
       setActive(null)
@@ -256,8 +299,13 @@ export function RetailerDashboard({
     }
 
     const newBalance = Math.max(0, balance - charge)
+
     const { error: balanceError } = await supabase.from("users").update({ balance: newBalance }).eq("id", user.id)
-    if (balanceError) { alert(balanceError.message); return }
+
+    if (balanceError) {
+      alert(balanceError.message)
+      return
+    }
 
     const { error: requestError } = await supabase.from("service_requests").insert({
       user_id: user.id,
@@ -286,7 +334,6 @@ export function RetailerDashboard({
   const pendingCount = myRequests.filter((r) => r.status === "Pending").length
   const finalAmount = parseInt(customAmount) || selectedAmount
 
-  // Find the rate for active service (from Supabase)
   function getServiceRate(serviceName: string): number {
     return dbServices.find((s) => s.name === serviceName)?.rate ?? 0
   }
@@ -303,7 +350,6 @@ export function RetailerDashboard({
     >
       {activePage === "services" && (
         <div>
-          {/* Stats */}
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-xl bg-green-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Wallet Balance</div>
@@ -329,7 +375,6 @@ export function RetailerDashboard({
             </div>
           )}
 
-          {/* Search */}
           <div className="mb-4">
             <input
               value={searchQuery}
@@ -339,7 +384,6 @@ export function RetailerDashboard({
             />
           </div>
 
-          {/* Services Grid */}
           {servicesLoading ? (
             <div className="py-10 text-center text-sm text-slate-500">Services load ho rahi hain...</div>
           ) : grouped.length === 0 ? (
@@ -391,7 +435,9 @@ export function RetailerDashboard({
                   key={amt}
                   onClick={() => handleAmountSelect(amt)}
                   className={`rounded-xl border py-2.5 text-sm font-bold ${
-                    selectedAmount === amt ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700"
+                    selectedAmount === amt
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
                   ₹{amt}
@@ -422,6 +468,7 @@ export function RetailerDashboard({
       {activePage === "transactions" && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">Meri Requests</div>
+
           {myRequests.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">Abhi koi request nahi hai.</div>
           ) : (
@@ -437,6 +484,7 @@ export function RetailerDashboard({
                     <th className="px-4 py-3 text-right">Download</th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-slate-100">
                   {myRequests.map((r) => (
                     <tr key={r.id} className="text-slate-700">
@@ -447,7 +495,11 @@ export function RetailerDashboard({
                       <td className="px-4 py-3">{r.status}</td>
                       <td className="px-4 py-3 text-right">
                         {r.pdf_url ? (
-                          <a href={r.pdf_url} download={r.pdf_name ?? "zor-print-document.pdf"} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white">
+                          <a
+                            href={r.pdf_url}
+                            download={r.pdf_name ?? "zor-print-document.pdf"}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white"
+                          >
                             <Download className="h-3.5 w-3.5" /> Download
                           </a>
                         ) : r.status === "Pending" ? (
@@ -470,6 +522,7 @@ export function RetailerDashboard({
       {activePage === "profile" && user && (
         <div className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-5 text-xl font-bold text-slate-800">My Profile</h2>
+
           <div className="grid gap-4 md:grid-cols-2">
             <ProfileItem label="Retailer ID" value={user.retailer_id || "-"} />
             <ProfileItem label="Name" value={user.name || userName || "-"} />
@@ -483,7 +536,6 @@ export function RetailerDashboard({
         </div>
       )}
 
-      {/* ServiceModal ko active service ka rate pass karo */}
       <ServiceModal
         active={active}
         onClose={() => setActive(null)}
