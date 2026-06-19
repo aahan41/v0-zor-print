@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { Lock, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 
-export type ActiveService = { service: string; category: string }
+export type ActiveService = { service: string; category: string; selectedVehicleType?: string }
 
 export type ServiceSubmitPayload = {
   details: string
@@ -126,7 +126,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setBirthAddress("")
       setRegistrationDate("")
       setSameIssueDate(false)
-      setVehicleType("")
+      setVehicleType(active.selectedVehicleType ?? "")
       setFuelType("")
       setVehicleNumber("")
       setChassisNumber("")
@@ -365,16 +365,22 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
                         <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Vehicle Type *</label>
-                        <select
-                          value={vehicleType}
-                          onChange={(e) => setVehicleType(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                        >
-                          <option value="">Select Vehicle</option>
-                          <option value="Bike (2 Wheeler)">Bike (2 Wheeler)</option>
-                          <option value="Car (4 Wheeler)">Car (4 Wheeler)</option>
-                          <option value="Commercial / 3 Wheeler">Commercial / 3 Wheeler</option>
-                        </select>
+                        {active.selectedVehicleType ? (
+                          <div className="w-full rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-extrabold text-cyan-700">
+                            {active.selectedVehicleType} — ₹{PUC_VEHICLE_FEES[active.selectedVehicleType]}
+                          </div>
+                        ) : (
+                          <select
+                            value={vehicleType}
+                            onChange={(e) => setVehicleType(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">Select Vehicle</option>
+                            <option value="Bike (2 Wheeler)">Bike (2 Wheeler)</option>
+                            <option value="Car (4 Wheeler)">Car (4 Wheeler)</option>
+                            <option value="Commercial / 3 Wheeler">Commercial / 3 Wheeler</option>
+                          </select>
+                        )}
                       </div>
 
                       <div>
