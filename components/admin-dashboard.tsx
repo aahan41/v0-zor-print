@@ -82,6 +82,8 @@ type ServiceRow = {
   name: string
   category: string
   rate: number
+  charge?: number | null
+  status?: string | null
   active: boolean
   created_at: string | null
 }
@@ -139,7 +141,6 @@ export function AdminDashboard({ userName }: { userName: string }) {
     return users.find((u) => u.id === id)?.name || "Unknown User"
   }
 
-  // ── Users ──────────────────────────────────────────────────────────────────
   async function createUser(payload: {
     name: string
     mobile: string
@@ -147,6 +148,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
     type: "retailer" | "distributor"
   }) {
     const retailerId = `${payload.type === "distributor" ? "DST" : "RTL"}${Date.now().toString().slice(-6)}`
+
     const { error } = await supabase.from("users").insert({
       retailer_id: retailerId,
       name: payload.name,
@@ -156,23 +158,40 @@ export function AdminDashboard({ userName }: { userName: string }) {
       balance: 0,
       status: "Active",
     })
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("User created")
     loadData()
   }
 
   async function deleteUser(id: string) {
     if (!confirm("User delete karna hai?")) return
+
     const { error } = await supabase.from("users").delete().eq("id", id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("User deleted")
     loadData()
   }
 
   async function toggleUser(user: UserRow) {
     const nextStatus = user.status === "Blocked" ? "Active" : "Blocked"
+
     const { error } = await supabase.from("users").update({ status: nextStatus }).eq("id", user.id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast(`User ${nextStatus}`)
     loadData()
   }
@@ -180,121 +199,258 @@ export function AdminDashboard({ userName }: { userName: string }) {
   async function updateBalance(user: UserRow) {
     const amountText = prompt("Amount enter karo. Add ke liye 500, deduct ke liye -500")
     if (!amountText) return
+
     const amount = Number(amountText)
-    if (Number.isNaN(amount)) { setToast("Invalid amount"); return }
+
+    if (Number.isNaN(amount)) {
+      setToast("Invalid amount")
+      return
+    }
+
     const next = Math.max(0, Number(user.balance ?? 0) + amount)
+
     const { error } = await supabase.from("users").update({ balance: next }).eq("id", user.id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Balance updated")
     loadData()
   }
 
-  // ── Services ───────────────────────────────────────────────────────────────
   async function addService(name: string, category: string, rate: number) {
-    if (!name.trim() || !category.trim()) { setToast("Name aur Category zaroori hai"); return }
-    const { error } = await supabase.from("services").insert({ name: name.trim(), category: category.trim(), rate, active: true })
-    if (error) { setToast(error.message); return }
-    setToast("Service added")
-    loadData()
+    const cleanName = name.trim()
+    const cleanCategory = category.trim()
+    const cleanRate = Number(rate)
+
+    if (!cleanName || !cleanCategory) {
+      setToast("Name aur Category zaroori hai")
+      return
+    }
+
+    if (!cleanRate || cleanRate <= 0) {
+      setToast("Rate sahi dalo")
+      return
+    }
+
+    const { error } = await supabase.from("services").insert([
+      {
+        name: cleanName,
+        category: cleanCategory,
+        rate: cleanRate,
+        charge: cleanRate,
+        status: "Active",
+        active: true,
+      },
+    ])
+
+    if (error) {
+      console.error(error)
+      setToast(error.message)
+      return
+    }
+
+    setToast("Service Added Successfully")
+    await loadData()
   }
 
   async function updateService(id: string, name: string, category: string, rate: number) {
-    const { error } = await supabase.from("services").update({ name, category, rate }).eq("id", id)
-    if (error) { setToast(error.message); return }
+    const cleanName = name.trim()
+    const cleanCategory = category.trim()
+    const cleanRate = Number(rate)
+
+    if (!cleanName || !cleanCategory) {
+      setToast("Name aur Category zaroori hai")
+      return
+    }
+
+    if (!cleanRate || cleanRate <= 0) {
+      setToast("Rate sahi dalo")
+      return
+    }
+
+    const { error } = await supabase
+      .from("services")
+      .update({
+        name: cleanName,
+        category: cleanCategory,
+        rate: cleanRate,
+        charge: cleanRate,
+      })
+      .eq("id", id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Service updated")
-    loadData()
+    await loadData()
   }
 
   async function toggleService(svc: ServiceRow) {
-    const { error } = await supabase.from("services").update({ active: !svc.active }).eq("id", svc.id)
-    if (error) { setToast(error.message); return }
+    const nextActive = !svc.active
+
+    const { error } = await supabase
+      .from("services")
+      .update({
+        active: nextActive,
+        status: nextActive ? "Active" : "Inactive",
+      })
+      .eq("id", svc.id)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast(svc.active ? "Service deactivated" : "Service activated")
-    loadData()
+    await loadData()
   }
 
   async function deleteService(id: string) {
     if (!confirm("Service delete karna hai?")) return
+
     const { error } = await supabase.from("services").delete().eq("id", id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Service deleted")
-    loadData()
+    await loadData()
   }
 
-  // ── Wallet ─────────────────────────────────────────────────────────────────
   async function resolveWallet(req: WalletRequest, approve: boolean) {
     if (req.status !== "Pending") return
+
     const { error: walletError } = await supabase
       .from("wallet_requests")
       .update({ status: approve ? "Approved" : "Rejected" })
       .eq("id", req.id)
-    if (walletError) { setToast(walletError.message); return }
+
+    if (walletError) {
+      setToast(walletError.message)
+      return
+    }
+
     if (approve && req.user_id) {
       const user = users.find((u) => u.id === req.user_id)
       const next = Number(user?.balance ?? 0) + Number(req.amount ?? 0)
       await supabase.from("users").update({ balance: next }).eq("id", req.user_id)
     }
+
     setToast(approve ? "Wallet approved" : "Wallet rejected")
     loadData()
   }
 
-  // ── Service Requests ───────────────────────────────────────────────────────
   async function uploadResultFile(requestId: string, file: File) {
     const ext = file.name.split(".").pop() || "pdf"
     const path = `results/${requestId}-${Date.now()}.${ext}`
-    const { error: uploadError } = await supabase.storage.from("documents").upload(path, file, { upsert: true, contentType: file.type })
-    if (uploadError) { setToast(uploadError.message); return }
+
+    const { error: uploadError } = await supabase.storage
+      .from("documents")
+      .upload(path, file, { upsert: true, contentType: file.type })
+
+    if (uploadError) {
+      setToast(uploadError.message)
+      return
+    }
+
     const { data } = supabase.storage.from("documents").getPublicUrl(path)
-    const { error } = await supabase.from("service_requests").update({ pdf_name: file.name, pdf_url: data.publicUrl }).eq("id", requestId)
-    if (error) { setToast(error.message); return }
+
+    const { error } = await supabase
+      .from("service_requests")
+      .update({ pdf_name: file.name, pdf_url: data.publicUrl })
+      .eq("id", requestId)
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Result file uploaded")
     loadData()
   }
 
   async function completeRequest(req: ServiceRequest) {
-    if (!req.pdf_url) { setToast("Pehle PDF/JPG file upload karo"); return }
+    if (!req.pdf_url) {
+      setToast("Pehle PDF/JPG file upload karo")
+      return
+    }
+
     const { error } = await supabase.from("service_requests").update({ status: "Completed" }).eq("id", req.id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Request completed")
     loadData()
   }
 
   async function rejectRequest(req: ServiceRequest) {
     const { error } = await supabase.from("service_requests").update({ status: "Rejected" }).eq("id", req.id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     if (req.user_id) {
       const user = users.find((u) => u.id === req.user_id)
       const next = Number(user?.balance ?? 0) + Number(req.amount ?? 0)
       await supabase.from("users").update({ balance: next }).eq("id", req.user_id)
     }
+
     setToast("Request rejected and refunded")
     loadData()
   }
 
-  // ── Complaints ─────────────────────────────────────────────────────────────
   async function resolveComplaint(id: string) {
     const { error } = await supabase.from("complaints").update({ status: "Resolved" }).eq("id", id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Complaint resolved")
     loadData()
   }
 
-  // ── Announcements ──────────────────────────────────────────────────────────
   async function publishAnnouncement(message: string) {
     const { error } = await supabase.from("announcements").insert({ message })
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Announcement published")
     loadData()
   }
 
   async function deleteAnnouncement(id: string) {
     const { error } = await supabase.from("announcements").delete().eq("id", id)
-    if (error) { setToast(error.message); return }
+
+    if (error) {
+      setToast(error.message)
+      return
+    }
+
     setToast("Announcement deleted")
     loadData()
   }
 
-  // ── Stats ──────────────────────────────────────────────────────────────────
-  const totalRevenue = serviceRequests.filter((r) => r.status === "Completed").reduce((sum, r) => sum + Number(r.amount ?? 0), 0)
+  const totalRevenue = serviceRequests
+    .filter((r) => r.status === "Completed")
+    .reduce((sum, r) => sum + Number(r.amount ?? 0), 0)
+
   const pendingWallet = walletReqs.filter((w) => w.status === "Pending").length
   const openComplaints = complaints.filter((c) => c.status === "Open").length
   const activeUsers = users.filter((u) => u.status === "Active").length
@@ -319,10 +475,12 @@ export function AdminDashboard({ userName }: { userName: string }) {
             <Stat label="Pending Wallet" value={`${pendingWallet}`} sub="Needs review" tone="amber" />
             <Stat label="Open Complaints" value={`${openComplaints}`} sub="Action required" tone="rose" />
           </div>
+
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Panel title="Latest Service Requests">
               {serviceRequests.length === 0 ? <Empty text="No service requests yet." /> : <MiniRequests items={serviceRequests.slice(0, 5)} />}
             </Panel>
+
             <Panel title="Latest Wallet Requests">
               {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <MiniWallet items={walletReqs.slice(0, 5)} userNameById={userNameById} />}
             </Panel>
@@ -333,9 +491,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
       {!loading && active === "users" && (
         <Panel title="Manage Users">
           <CreateUserForm onCreate={createUser} />
-          {users.length === 0 ? <Empty text="No users yet." /> : (
-            <UsersTable users={users} onDelete={deleteUser} onToggle={toggleUser} onBalance={updateBalance} />
-          )}
+          {users.length === 0 ? <Empty text="No users yet." /> : <UsersTable users={users} onDelete={deleteUser} onToggle={toggleUser} onBalance={updateBalance} />}
         </Panel>
       )}
 
@@ -346,12 +502,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
             {services.length === 0 ? (
               <Empty text="Koi service nahi hai. Upar se add karo." />
             ) : (
-              <ServicesTable
-                services={services}
-                onUpdate={updateService}
-                onToggle={toggleService}
-                onDelete={deleteService}
-              />
+              <ServicesTable services={services} onUpdate={updateService} onToggle={toggleService} onDelete={deleteService} />
             )}
           </Panel>
         </div>
@@ -359,37 +510,27 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
       {!loading && active === "wallet" && (
         <Panel title="Wallet Requests">
-          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : (
-            <WalletTable walletReqs={walletReqs} userNameById={userNameById} onResolve={resolveWallet} />
-          )}
+          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <WalletTable walletReqs={walletReqs} userNameById={userNameById} onResolve={resolveWallet} />}
         </Panel>
       )}
 
       {!loading && active === "transactions" && (
         <Panel title="Service Requests">
-          {serviceRequests.length === 0 ? <Empty text="No service requests yet." /> : (
-            <ServiceTable
-              requests={serviceRequests}
-              userNameById={userNameById}
-              onUpload={uploadResultFile}
-              onComplete={completeRequest}
-              onReject={rejectRequest}
-            />
+          {serviceRequests.length === 0 ? (
+            <Empty text="No service requests yet." />
+          ) : (
+            <ServiceTable requests={serviceRequests} userNameById={userNameById} onUpload={uploadResultFile} onComplete={completeRequest} onReject={rejectRequest} />
           )}
         </Panel>
       )}
 
       {!loading && active === "complaints" && (
         <Panel title="Complaints">
-          {complaints.length === 0 ? <Empty text="No complaints yet." /> : (
-            <ComplaintsTable complaints={complaints} userNameById={userNameById} onResolve={resolveComplaint} />
-          )}
+          {complaints.length === 0 ? <Empty text="No complaints yet." /> : <ComplaintsTable complaints={complaints} userNameById={userNameById} onResolve={resolveComplaint} />}
         </Panel>
       )}
 
-      {!loading && active === "announcements" && (
-        <Announcements items={announcements} onPublish={publishAnnouncement} onDelete={deleteAnnouncement} />
-      )}
+      {!loading && active === "announcements" && <Announcements items={announcements} onPublish={publishAnnouncement} onDelete={deleteAnnouncement} />}
 
       {!loading && active === "reports" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -404,7 +545,6 @@ export function AdminDashboard({ userName }: { userName: string }) {
   )
 }
 
-// ─── Add Service Form ──────────────────────────────────────────────────────────
 function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rate: number) => void }) {
   const [name, setName] = useState("")
   const [category, setCategory] = useState("")
@@ -413,6 +553,7 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
   return (
     <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
       <div className="border-b px-4 py-3 font-bold text-slate-800">New Service Add Karo</div>
+
       <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
         <input
           value={name}
@@ -420,12 +561,14 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
           placeholder="Service Name (e.g. Voter PDF)"
           className="rounded-lg border px-3 py-2 text-sm"
         />
+
         <input
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           placeholder="Category (e.g. Voter Services)"
           className="rounded-lg border px-3 py-2 text-sm"
         />
+
         <input
           type="number"
           value={rate}
@@ -433,13 +576,16 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
           placeholder="Rate (₹)"
           className="rounded-lg border px-3 py-2 text-sm"
         />
+
         <button
+          type="button"
           onClick={() => {
-            if (!name || !category) return
             onAdd(name, category, Number(rate) || 0)
-            setName("")
-            setCategory("")
-            setRate("")
+            if (name.trim() && category.trim() && Number(rate) > 0) {
+              setName("")
+              setCategory("")
+              setRate("")
+            }
           }}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white"
         >
@@ -450,7 +596,6 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
   )
 }
 
-// ─── Services Table ────────────────────────────────────────────────────────────
 function ServicesTable({
   services,
   onUpdate,
@@ -492,36 +637,38 @@ function ServicesTable({
             <th className="px-4 py-3">Actions</th>
           </tr>
         </thead>
+
         <tbody className="divide-y divide-slate-100">
           {services.map((svc) => (
             <tr key={svc.id} className="text-slate-700">
               <td className="px-4 py-3">
                 {editId === svc.id ? (
-                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded border px-2 py-1 text-sm w-full" />
+                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" />
                 ) : (
                   <span className="font-medium">{svc.name}</span>
                 )}
               </td>
+
               <td className="px-4 py-3">
                 {editId === svc.id ? (
-                  <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="rounded border px-2 py-1 text-sm w-full" />
+                  <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" />
                 ) : (
                   svc.category
                 )}
               </td>
+
               <td className="px-4 py-3">
                 {editId === svc.id ? (
-                  <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="rounded border px-2 py-1 text-sm w-24" />
+                  <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="w-24 rounded border px-2 py-1 text-sm" />
                 ) : (
                   <span className="font-semibold text-blue-700">₹{svc.rate}</span>
                 )}
               </td>
+
               <td className="px-4 py-3">
-                <StatusPill
-                  text={svc.active ? "Active" : "Inactive"}
-                  ok={svc.active}
-                />
+                <StatusPill text={svc.active ? "Active" : "Inactive"} ok={svc.active} />
               </td>
+
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-2">
                   {editId === svc.id ? (
@@ -533,9 +680,11 @@ function ServicesTable({
                       <Edit2 className="h-3 w-3" /> Edit
                     </button>
                   )}
+
                   <button onClick={() => onToggle(svc)} className={`rounded px-2 py-1 text-xs font-bold text-white ${svc.active ? "bg-amber-500" : "bg-emerald-600"}`}>
                     {svc.active ? "Deactivate" : "Activate"}
                   </button>
+
                   <button onClick={() => onDelete(svc.id)} className="inline-flex items-center gap-1 rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
                     <Trash2 className="h-3 w-3" /> Delete
                   </button>
@@ -549,8 +698,11 @@ function ServicesTable({
   )
 }
 
-// ─── Other Components ──────────────────────────────────────────────────────────
-function CreateUserForm({ onCreate }: { onCreate: (p: { name: string; mobile: string; password: string; type: "retailer" | "distributor" }) => void }) {
+function CreateUserForm({
+  onCreate,
+}: {
+  onCreate: (p: { name: string; mobile: string; password: string; type: "retailer" | "distributor" }) => void
+}) {
   const [name, setName] = useState("")
   const [mobile, setMobile] = useState("")
   const [password, setPassword] = useState("")
@@ -560,19 +712,28 @@ function CreateUserForm({ onCreate }: { onCreate: (p: { name: string; mobile: st
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (!name || mobile.length !== 10 || password.length < 6) return alert("Name, 10 digit mobile aur 6 digit password zaroori hai")
+
+        if (!name || mobile.length !== 10 || password.length < 6) {
+          return alert("Name, 10 digit mobile aur 6 digit password zaroori hai")
+        }
+
         onCreate({ name, mobile, password, type })
-        setName(""); setMobile(""); setPassword(""); setType("retailer")
+        setName("")
+        setMobile("")
+        setPassword("")
+        setType("retailer")
       }}
       className="grid grid-cols-1 gap-3 border-b border-slate-100 p-4 md:grid-cols-5"
     >
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" className="rounded-lg border px-3 py-2 text-sm" />
       <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="Mobile" className="rounded-lg border px-3 py-2 text-sm" />
       <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="rounded-lg border px-3 py-2 text-sm" />
+
       <select value={type} onChange={(e) => setType(e.target.value as "retailer" | "distributor")} className="rounded-lg border px-3 py-2 text-sm">
         <option value="retailer">Retailer</option>
         <option value="distributor">Distributor</option>
       </select>
+
       <button className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white">
         <UserPlus className="h-4 w-4" /> Create
       </button>
@@ -580,7 +741,17 @@ function CreateUserForm({ onCreate }: { onCreate: (p: { name: string; mobile: st
   )
 }
 
-function UsersTable({ users, onDelete, onToggle, onBalance }: { users: UserRow[]; onDelete: (id: string) => void; onToggle: (u: UserRow) => void; onBalance: (u: UserRow) => void }) {
+function UsersTable({
+  users,
+  onDelete,
+  onToggle,
+  onBalance,
+}: {
+  users: UserRow[]
+  onDelete: (id: string) => void
+  onToggle: (u: UserRow) => void
+  onBalance: (u: UserRow) => void
+}) {
   return (
     <Table headers={["Retailer ID", "Name", "Email", "Mobile", "Balance", "Status", "Join Date", "Action"]}>
       {users.map((u) => (
@@ -590,13 +761,21 @@ function UsersTable({ users, onDelete, onToggle, onBalance }: { users: UserRow[]
           <td className="px-4 py-3">{u.email || "-"}</td>
           <td className="px-4 py-3">{u.mobile || "-"}</td>
           <td className="px-4 py-3">₹{Number(u.balance ?? 0).toLocaleString("en-IN")}</td>
-          <td className="px-4 py-3"><StatusPill text={u.status || "Active"} ok={u.status === "Active"} /></td>
+          <td className="px-4 py-3">
+            <StatusPill text={u.status || "Active"} ok={u.status === "Active"} />
+          </td>
           <td className="px-4 py-3 text-xs text-slate-500">{u.created_at ? new Date(u.created_at).toLocaleDateString("en-IN") : "-"}</td>
           <td className="px-4 py-3">
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => onBalance(u)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">Balance</button>
-              <button onClick={() => onToggle(u)} className="rounded bg-amber-500 px-2 py-1 text-xs font-bold text-white">{u.status === "Blocked" ? "Unblock" : "Block"}</button>
-              <button onClick={() => onDelete(u.id)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">Delete</button>
+              <button onClick={() => onBalance(u)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">
+                Balance
+              </button>
+              <button onClick={() => onToggle(u)} className="rounded bg-amber-500 px-2 py-1 text-xs font-bold text-white">
+                {u.status === "Blocked" ? "Unblock" : "Block"}
+              </button>
+              <button onClick={() => onDelete(u.id)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
+                Delete
+              </button>
             </div>
           </td>
         </tr>
@@ -605,7 +784,15 @@ function UsersTable({ users, onDelete, onToggle, onBalance }: { users: UserRow[]
   )
 }
 
-function WalletTable({ walletReqs, userNameById, onResolve }: { walletReqs: WalletRequest[]; userNameById: (id?: string | null) => string; onResolve: (w: WalletRequest, approve: boolean) => void }) {
+function WalletTable({
+  walletReqs,
+  userNameById,
+  onResolve,
+}: {
+  walletReqs: WalletRequest[]
+  userNameById: (id?: string | null) => string
+  onResolve: (w: WalletRequest, approve: boolean) => void
+}) {
   return (
     <Table headers={["ID", "User", "Amount", "UTR", "Status", "Action"]}>
       {walletReqs.map((w) => (
@@ -614,14 +801,22 @@ function WalletTable({ walletReqs, userNameById, onResolve }: { walletReqs: Wall
           <td className="px-4 py-3 font-medium">{userNameById(w.user_id)}</td>
           <td className="px-4 py-3">₹{w.amount}</td>
           <td className="px-4 py-3">{w.utr}</td>
-          <td className="px-4 py-3"><StatusPill text={w.status || "Pending"} warn={w.status === "Pending"} ok={w.status === "Approved"} /></td>
+          <td className="px-4 py-3">
+            <StatusPill text={w.status || "Pending"} warn={w.status === "Pending"} ok={w.status === "Approved"} />
+          </td>
           <td className="px-4 py-3">
             {w.status === "Pending" ? (
               <div className="flex gap-2">
-                <button onClick={() => onResolve(w, true)} className="rounded bg-emerald-600 p-1.5 text-white"><Check className="h-4 w-4" /></button>
-                <button onClick={() => onResolve(w, false)} className="rounded bg-red-600 p-1.5 text-white"><X className="h-4 w-4" /></button>
+                <button onClick={() => onResolve(w, true)} className="rounded bg-emerald-600 p-1.5 text-white">
+                  <Check className="h-4 w-4" />
+                </button>
+                <button onClick={() => onResolve(w, false)} className="rounded bg-red-600 p-1.5 text-white">
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-            ) : "Done"}
+            ) : (
+              "Done"
+            )}
           </td>
         </tr>
       ))}
@@ -629,7 +824,19 @@ function WalletTable({ walletReqs, userNameById, onResolve }: { walletReqs: Wall
   )
 }
 
-function ServiceTable({ requests, userNameById, onUpload, onComplete, onReject }: { requests: ServiceRequest[]; userNameById: (id?: string | null) => string; onUpload: (id: string, file: File) => void; onComplete: (r: ServiceRequest) => void; onReject: (r: ServiceRequest) => void }) {
+function ServiceTable({
+  requests,
+  userNameById,
+  onUpload,
+  onComplete,
+  onReject,
+}: {
+  requests: ServiceRequest[]
+  userNameById: (id?: string | null) => string
+  onUpload: (id: string, file: File) => void
+  onComplete: (r: ServiceRequest) => void
+  onReject: (r: ServiceRequest) => void
+}) {
   return (
     <Table headers={["ID", "User", "Service", "Details", "User File", "Result", "Status", "Action"]}>
       {requests.map((r) => (
@@ -642,18 +849,39 @@ function ServiceTable({ requests, userNameById, onUpload, onComplete, onReject }
           <td className="px-4 py-3">
             <label className="inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-xs font-bold text-blue-600">
               <FileUp className="h-3 w-3" /> Upload
-              <input hidden type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => { const file = e.target.files?.[0]; if (file) onUpload(r.id, file) }} />
+              <input
+                hidden
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) onUpload(r.id, file)
+                }}
+              />
             </label>
-            {r.pdf_url ? <a href={r.pdf_url} target="_blank" className="ml-2 inline-flex text-emerald-600"><Download className="h-4 w-4" /></a> : null}
+
+            {r.pdf_url ? (
+              <a href={r.pdf_url} target="_blank" className="ml-2 inline-flex text-emerald-600">
+                <Download className="h-4 w-4" />
+              </a>
+            ) : null}
           </td>
-          <td className="px-4 py-3"><StatusPill text={r.status || "Pending"} warn={r.status === "Pending"} ok={r.status === "Completed"} /></td>
+          <td className="px-4 py-3">
+            <StatusPill text={r.status || "Pending"} warn={r.status === "Pending"} ok={r.status === "Completed"} />
+          </td>
           <td className="px-4 py-3">
             {r.status === "Pending" ? (
               <div className="flex gap-2">
-                <button onClick={() => onComplete(r)} className="rounded bg-emerald-600 px-2 py-1 text-xs font-bold text-white">Complete</button>
-                <button onClick={() => onReject(r)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">Reject</button>
+                <button onClick={() => onComplete(r)} className="rounded bg-emerald-600 px-2 py-1 text-xs font-bold text-white">
+                  Complete
+                </button>
+                <button onClick={() => onReject(r)} className="rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
+                  Reject
+                </button>
               </div>
-            ) : "Done"}
+            ) : (
+              "Done"
+            )}
           </td>
         </tr>
       ))}
@@ -661,7 +889,15 @@ function ServiceTable({ requests, userNameById, onUpload, onComplete, onReject }
   )
 }
 
-function ComplaintsTable({ complaints, userNameById, onResolve }: { complaints: Complaint[]; userNameById: (id?: string | null) => string; onResolve: (id: string) => void }) {
+function ComplaintsTable({
+  complaints,
+  userNameById,
+  onResolve,
+}: {
+  complaints: Complaint[]
+  userNameById: (id?: string | null) => string
+  onResolve: (id: string) => void
+}) {
   return (
     <Table headers={["ID", "User", "Subject", "Message", "Status", "Action"]}>
       {complaints.map((c) => (
@@ -670,40 +906,97 @@ function ComplaintsTable({ complaints, userNameById, onResolve }: { complaints: 
           <td className="px-4 py-3">{userNameById(c.user_id)}</td>
           <td className="px-4 py-3">{c.subject}</td>
           <td className="px-4 py-3">{c.message}</td>
-          <td className="px-4 py-3"><StatusPill text={c.status || "Open"} warn={c.status === "Open"} ok={c.status === "Resolved"} /></td>
-          <td className="px-4 py-3">{c.status === "Open" ? <button onClick={() => onResolve(c.id)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">Resolve</button> : "Done"}</td>
+          <td className="px-4 py-3">
+            <StatusPill text={c.status || "Open"} warn={c.status === "Open"} ok={c.status === "Resolved"} />
+          </td>
+          <td className="px-4 py-3">
+            {c.status === "Open" ? (
+              <button onClick={() => onResolve(c.id)} className="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">
+                Resolve
+              </button>
+            ) : (
+              "Done"
+            )}
+          </td>
         </tr>
       ))}
     </Table>
   )
 }
 
-function Announcements({ items, onPublish, onDelete }: { items: Announcement[]; onPublish: (m: string) => void; onDelete: (id: string) => void }) {
+function Announcements({
+  items,
+  onPublish,
+  onDelete,
+}: {
+  items: Announcement[]
+  onPublish: (m: string) => void
+  onDelete: (id: string) => void
+}) {
   const [msg, setMsg] = useState("")
+
   return (
     <div className="space-y-4">
-      <form onSubmit={(e) => { e.preventDefault(); if (msg.trim()) onPublish(msg.trim()); setMsg("") }} className="rounded-xl bg-white p-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (msg.trim()) onPublish(msg.trim())
+          setMsg("")
+        }}
+        className="rounded-xl bg-white p-4"
+      >
         <textarea value={msg} onChange={(e) => setMsg(e.target.value)} className="w-full rounded-lg border p-3 text-sm" placeholder="Announcement message..." />
         <button className="mt-2 rounded bg-blue-600 px-4 py-2 text-sm font-bold text-white">Publish</button>
       </form>
+
       <Panel title="All Announcements">
-        {items.length === 0 ? <Empty text="No announcements yet." /> : items.map((a) => (
-          <div key={a.id} className="flex items-center justify-between border-b p-4 text-sm">
-            <span>{a.message}</span>
-            <button onClick={() => onDelete(a.id)} className="text-red-600"><Trash2 className="h-4 w-4" /></button>
-          </div>
-        ))}
+        {items.length === 0 ? (
+          <Empty text="No announcements yet." />
+        ) : (
+          items.map((a) => (
+            <div key={a.id} className="flex items-center justify-between border-b p-4 text-sm">
+              <span>{a.message}</span>
+              <button onClick={() => onDelete(a.id)} className="text-red-600">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))
+        )}
       </Panel>
     </div>
   )
 }
 
 function MiniRequests({ items }: { items: ServiceRequest[] }) {
-  return <ul className="divide-y">{items.map((i) => <li key={i.id} className="flex justify-between p-3 text-sm">{i.service}<StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Completed"} /></li>)}</ul>
+  return (
+    <ul className="divide-y">
+      {items.map((i) => (
+        <li key={i.id} className="flex justify-between p-3 text-sm">
+          {i.service}
+          <StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Completed"} />
+        </li>
+      ))}
+    </ul>
+  )
 }
 
-function MiniWallet({ items, userNameById }: { items: WalletRequest[]; userNameById: (id?: string | null) => string }) {
-  return <ul className="divide-y">{items.map((i) => <li key={i.id} className="flex justify-between p-3 text-sm">₹{i.amount} — {userNameById(i.user_id)}<StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Approved"} /></li>)}</ul>
+function MiniWallet({
+  items,
+  userNameById,
+}: {
+  items: WalletRequest[]
+  userNameById: (id?: string | null) => string
+}) {
+  return (
+    <ul className="divide-y">
+      {items.map((i) => (
+        <li key={i.id} className="flex justify-between p-3 text-sm">
+          ₹{i.amount} — {userNameById(i.user_id)}
+          <StatusPill text={i.status || "Pending"} warn={i.status === "Pending"} ok={i.status === "Approved"} />
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
@@ -711,7 +1004,13 @@ function Table({ headers, children }: { headers: string[]; children: React.React
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-          <tr>{headers.map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr>
+          <tr>
+            {headers.map((h) => (
+              <th key={h} className="px-4 py-3">
+                {h}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">{children}</tbody>
       </table>
@@ -719,8 +1018,24 @@ function Table({ headers, children }: { headers: string[]; children: React.React
   )
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone: "blue" | "emerald" | "amber" | "rose" }) {
-  const tones = { blue: "bg-blue-600", emerald: "bg-emerald-600", amber: "bg-amber-500", rose: "bg-rose-600" }
+function Stat({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string
+  value: string
+  sub: string
+  tone: "blue" | "emerald" | "amber" | "rose"
+}) {
+  const tones = {
+    blue: "bg-blue-600",
+    emerald: "bg-emerald-600",
+    amber: "bg-amber-500",
+    rose: "bg-rose-600",
+  }
+
   return (
     <div className="rounded-2xl border bg-white p-5 shadow-sm">
       <div className={`mb-3 h-2 w-12 rounded-full ${tones[tone]}`} />
@@ -744,7 +1059,16 @@ function Empty({ text }: { text: string }) {
   return <div className="p-8 text-center text-sm text-slate-500">{text}</div>
 }
 
-function StatusPill({ ok, warn, text }: { ok?: boolean; warn?: boolean; text: string }) {
+function StatusPill({
+  ok,
+  warn,
+  text,
+}: {
+  ok?: boolean
+  warn?: boolean
+  text: string
+}) {
   const cls = ok ? "bg-emerald-100 text-emerald-700" : warn ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
+
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{text}</span>
 }
