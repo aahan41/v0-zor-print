@@ -261,7 +261,6 @@ export function RetailerDashboard({
   const [balance, setBalance] = useState(0)
   const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
   const [myComplaints, setMyComplaints] = useState<ComplaintRow[]>([])
 
   const [dbServices, setDbServices] = useState<DbService[]>([])
@@ -478,11 +477,7 @@ export function RetailerDashboard({
   const finalAmount = parseInt(customAmount) || selectedAmount
 
   function getServiceRate(serviceName: string): number {
-    if (serviceName.includes("Bike (2 Wheeler)")) return 100
-    if (serviceName.includes("Car (4 Wheeler)")) return 130
-    if (serviceName.includes("Commercial / 3 Wheeler")) return 150
-    const baseName = serviceName.split(" - ")[0]
-    return dbServices.find((s) => s.name === baseName || s.name === serviceName)?.rate ?? 0
+    return dbServices.find((s) => s.name === serviceName)?.rate ?? 0
   }
 
   return (
@@ -541,7 +536,7 @@ export function RetailerDashboard({
             <div className="space-y-6">
               {grouped.map((group) => (
                 <div key={group.category}>
-                  <div className="mb-3 flex items-center gap-2 text-base font-extrabold text-white">
+                  <div className="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-800">
                     <span>{group.category === "PUC Services" ? "🚗" : group.category === "Voter Services" ? "🗳️" : "📌"}</span>
                     <span>{group.category} • {group.services.length}</span>
                   </div>
@@ -570,13 +565,7 @@ export function RetailerDashboard({
 
                           <div className="grid w-full grid-cols-2 gap-2">
                             <button
-                              onClick={() => {
-                                if (svc.category === "PUC Services") {
-                                  setExpandedCategory(expandedCategory === svc.id ? null : svc.id)
-                                } else {
-                                  setActive({ service: svc.name, category: svc.category })
-                                }
-                              }}
+                              onClick={() => setActive({ service: svc.name, category: svc.category })}
                               className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-extrabold text-white hover:bg-cyan-400"
                             >
                               Apply
@@ -590,32 +579,6 @@ export function RetailerDashboard({
                             </button>
                           </div>
                         </div>
-
-                        {expandedCategory === svc.id && svc.category === "PUC Services" && (
-                          <div className="mt-3 space-y-2 rounded-xl border border-cyan-500/20 bg-[#0d1b2e] p-3">
-                            <p className="text-xs font-bold text-slate-300">Select Vehicle Type</p>
-                            {[
-                              { label: "Bike (2 Wheeler)", price: 100 },
-                              { label: "Car (4 Wheeler)", price: 130 },
-                              { label: "Commercial / 3 Wheeler", price: 150 },
-                            ].map((item) => (
-                              <button
-                                key={item.label}
-                                onClick={() =>
-                                  setActive({
-                                    service: svc.name,
-                                    category: svc.category,
-                                    selectedVehicleType: item.label,
-                                  })
-                                }
-                                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:bg-white/10"
-                              >
-                                <span className="font-semibold text-white">{item.label}</span>
-                                <span className="font-extrabold text-cyan-400">₹{item.price}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
