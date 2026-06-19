@@ -177,9 +177,6 @@ export function RetailerDashboard({
   .from("services")
   .select("*")
   .order("category")
-
-console.log("SERVICES:", data)
-console.log("ERROR:", error)
     setDbServices((data as DbService[]) ?? [])
     setServicesLoading(false)
   }
