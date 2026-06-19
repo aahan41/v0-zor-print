@@ -540,7 +540,7 @@ export function RetailerDashboard({
                       <img
                         src={CATEGORY_IMAGES[group.category] || "/images/voter.jpg"}
                         alt={group.category}
-                        className="h-full w-full object-cover"
+                       className="h-full w-full object-contain p-1"
                       />
                     </div>
                     <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
