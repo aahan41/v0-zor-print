@@ -347,16 +347,6 @@ export function RetailerDashboard({
         s.category.toLowerCase().includes(searchQuery.toLowerCase()),
     )
 
-  const grouped = filteredServices.reduce<{ category: string; services: DbService[] }[]>((acc, svc) => {
-    const existing = acc.find((g) => g.category === svc.category)
-    if (existing) {
-      existing.services.push(svc)
-    } else {
-      acc.push({ category: svc.category, services: [svc] })
-    }
-    return acc
-  }, [])
-
   function handleAmountSelect(amt: number) {
     setSelectedAmount(amt)
     setCustomAmount(String(amt))
@@ -542,59 +532,56 @@ export function RetailerDashboard({
 
           {servicesLoading ? (
             <div className="py-10 text-center text-sm text-slate-500">Services load ho rahi hain...</div>
-          ) : grouped.length === 0 ? (
+          ) : filteredServices.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               {searchQuery ? "Koi service match nahi mili." : "Admin ne abhi koi service add nahi ki hai."}
             </div>
           ) : (
-            <div className="space-y-6">
-              {grouped.map((group) => (
-                <div key={group.category}>
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-lg font-extrabold text-slate-950 shadow-sm">
-                    <span>{getCategoryIcon(group.category)}</span>
-                    <span>{group.category} • {group.services.length}</span>
-                  </div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3">
+              {filteredServices.map((svc) => (
+                <div
+                  key={svc.id}
+                  className="flex h-[300px] flex-col overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#2a1725] p-3 shadow-lg"
+                >
+                  <div className="relative flex h-full flex-col items-center rounded-xl p-2 text-center">
+                    <button className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-[#13243a] text-xs text-white shadow">
+                      ★
+                    </button>
 
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                    {group.services.map((svc) => (
-                      <div
-                        key={svc.id}
-                        className="h-[290px] overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#2a1725] p-3 shadow-lg"
+                    <div className="mb-2 inline-flex max-w-full items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-bold text-cyan-200">
+                      <span>{getCategoryIcon(svc.category)}</span>
+                      <span className="truncate">{svc.category}</span>
+                    </div>
+
+                    <div className="mb-3 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
+                      <img
+                        src={CATEGORY_IMAGES[svc.category] || "/images/voter-services.jpg"}
+                        alt={svc.name}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+
+                    <div className="flex min-h-[52px] w-full items-center justify-center px-1 text-center text-sm font-extrabold leading-snug text-white drop-shadow-sm">
+                      {svc.name}
+                    </div>
+
+                    <div className="mt-1 text-sm font-extrabold text-cyan-400">₹{svc.rate}</div>
+
+                    <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4">
+                      <button
+                        onClick={() => setActive({ service: svc.name, category: svc.category })}
+                        className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-extrabold text-white hover:bg-cyan-400"
                       >
-                        <div className="relative flex flex-col items-center rounded-xl p-2 text-center">
-                          <button className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-[#13243a] text-xs text-white shadow">
-                            ★
-                          </button>
+                        Apply
+                      </button>
 
-                          <div className="mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
-                            <img
-                              src={CATEGORY_IMAGES[group.category] || "/images/voter-services.jpg"}
-                              alt={svc.name}
-                              className="h-full w-full object-contain"
-                            />
-                          </div>
-
-                          <div className="mb-1 flex min-h-[48px] items-center justify-center text-center text-sm font-extrabold text-white drop-shadow-sm">{svc.name}</div>
-                          <div className="mb-4 text-sm font-extrabold text-cyan-400">₹{svc.rate}</div>
-
-                          <div className="grid w-full grid-cols-2 gap-2">
-                            <button
-                              onClick={() => setActive({ service: svc.name, category: svc.category })}
-                              className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-extrabold text-white hover:bg-cyan-400"
-                            >
-                              Apply
-                            </button>
-
-                            <button
-                              onClick={() => setActivePage("transactions")}
-                              className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/15"
-                            >
-                              List
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                      <button
+                        onClick={() => setActivePage("transactions")}
+                        className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/15"
+                      >
+                        List
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
