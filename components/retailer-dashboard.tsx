@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { CheckCircle, Clock, Download, LayoutDashboard, Receipt, User, Wallet, X } from "lucide-react"
+import { CheckCircle, Clock, Download, LayoutDashboard, MessageSquare, Receipt, Send, User, Wallet, X } from "lucide-react"
 import { DashboardShell, type NavItem } from "@/components/dashboard-shell"
 import { ServiceModal, type ActiveService } from "@/components/service-modal"
 import { supabase } from "@/lib/supabase"
@@ -40,12 +40,22 @@ type DbService = {
   active: boolean
 }
 
+type ComplaintRow = {
+  id: string
+  user_id: string | null
+  subject: string | null
+  message: string | null
+  status: string | null
+  created_at: string | null
+}
+
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
 const NAV: NavItem[] = [
   { key: "services", label: "All Services", icon: LayoutDashboard },
   { key: "addbalance", label: "Add Balance", icon: Wallet },
   { key: "transactions", label: "Transaction Report", icon: Receipt },
+  { key: "complaints", label: "Complaints", icon: MessageSquare },
   { key: "profile", label: "Profile", icon: User },
 ]
 
@@ -138,6 +148,100 @@ function QRModal({
   )
 }
 
+function ComplaintForm({
+  onSubmit,
+}: {
+  onSubmit: (subject: string, message: string) => Promise<boolean>
+}) {
+  const [subject, setSubject] = useState("")
+  const [message, setMessage] = useState("")
+  const [submitting, setSubmitting] = useState(false)
+
+  async function handleSubmit() {
+    if (!subject.trim() || !message.trim()) {
+      alert("Subject aur Message dono zaroori hai")
+      return
+    }
+
+    setSubmitting(true)
+    const ok = await onSubmit(subject.trim(), message.trim())
+    setSubmitting(false)
+
+    if (ok) {
+      setSubject("")
+      setMessage("")
+    }
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">Nayi Complaint Darj Karein</div>
+
+      <div className="space-y-3 p-4">
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject (e.g. Payment not received)"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+        />
+
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Apni complaint yahan likhein..."
+          rows={4}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+        />
+
+        <button
+          onClick={handleSubmit}
+          disabled={submitting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 px-5 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Send className="h-4 w-4" /> {submitting ? "Submit ho rahi hai..." : "Submit Complaint"}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ComplaintsList({ items }: { items: ComplaintRow[] }) {
+  if (items.length === 0) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+        Abhi koi complaint nahi hai.
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">Meri Complaints</div>
+
+      <div className="divide-y divide-slate-100">
+        {items.map((c) => (
+          <div key={c.id} className="p-4">
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <p className="font-semibold text-slate-800">{c.subject}</p>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  c.status === "Resolved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                }`}
+              >
+                {c.status || "Open"}
+              </span>
+            </div>
+            <p className="text-sm text-slate-500">{c.message}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              {c.created_at ? new Date(c.created_at).toLocaleString("en-IN") : ""}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function RetailerDashboard({
   userName,
   userMobile,
@@ -150,6 +254,7 @@ export function RetailerDashboard({
   const [balance, setBalance] = useState(0)
   const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
+  const [myComplaints, setMyComplaints] = useState<ComplaintRow[]>([])
 
   const [dbServices, setDbServices] = useState<DbService[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
@@ -181,6 +286,14 @@ export function RetailerDashboard({
       .order("created_at", { ascending: false })
 
     setMyRequests((reqData as ServiceRequestRow[]) ?? [])
+
+    const { data: complaintData } = await supabase
+      .from("complaints")
+      .select("*")
+      .eq("user_id", userData.id)
+      .order("created_at", { ascending: false })
+
+    setMyComplaints((complaintData as ComplaintRow[]) ?? [])
   }
 
   async function loadServices() {
@@ -269,6 +382,28 @@ export function RetailerDashboard({
       utr: cleanUtr,
       method: "PhonePe UPI",
       status: "Pending",
+    })
+
+    if (error) {
+      alert(error.message)
+      return false
+    }
+
+    await loadData()
+    return true
+  }
+
+  async function handleComplaintSubmit(subject: string, message: string): Promise<boolean> {
+    if (!user) {
+      alert("User data nahi mila")
+      return false
+    }
+
+    const { error } = await supabase.from("complaints").insert({
+      user_id: user.id,
+      subject,
+      message,
+      status: "Open",
     })
 
     if (error) {
@@ -516,6 +651,13 @@ export function RetailerDashboard({
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {activePage === "complaints" && (
+        <div className="space-y-5">
+          <ComplaintForm onSubmit={handleComplaintSubmit} />
+          <ComplaintsList items={myComplaints} />
         </div>
       )}
 
