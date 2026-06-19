@@ -216,26 +216,17 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
       aria-modal="true"
       aria-labelledby="service-modal-title"
     >
-      <div
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-2xl shadow-2xl ${
-          isDelhiMCDBirth ? "max-w-6xl bg-[#10243a] text-white" : "max-w-xl bg-white"
-        }`}
-      >
-        <div
-          className={`flex items-start justify-between px-6 py-4 ${
-            isDelhiMCDBirth
-              ? "border-b border-cyan-500/30 bg-[#0b1b2d] text-white"
-              : "bg-gradient-to-r from-blue-700 to-sky-500 text-white"
-          }`}
-        >
+      <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-6 py-4 text-white">
           <div className="flex items-center gap-3">
             {isDelhiMCDBirth && (
               <img
                 src="/images/delhi-mcd-birth.png"
                 alt="Delhi MCD Birth"
-                className="h-14 w-14 rounded-full border border-cyan-400/40 object-contain"
+                className="h-14 w-14 rounded-full border border-white/30 bg-white object-contain p-1"
               />
             )}
+
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
                 {active.category}
@@ -251,15 +242,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
           </button>
         </div>
 
-        <div className={isDelhiMCDBirth ? "p-5" : "p-5"}>
+        <div className="p-5">
           {done ? (
             <div className="space-y-4">
               <div className="py-4 text-center">
                 <div className="mb-2 text-5xl">✅</div>
-                <p className={isDelhiMCDBirth ? "text-lg font-bold text-white" : "text-lg font-bold text-gray-800"}>
-                  Request Submit Ho Gayi!
-                </p>
-                <p className={isDelhiMCDBirth ? "mt-1 text-sm text-cyan-100" : "mt-1 text-sm text-gray-500"}>
+                <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
+                <p className="mt-1 text-sm text-gray-500">
                   {active.service} — {value}
                 </p>
               </div>
@@ -283,23 +272,23 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
           ) : (
             <>
               {isDelhiMCDBirth ? (
-                <div className="rounded-xl border border-cyan-500/30 bg-[#142b44] p-4">
-                  <h4 className="mb-5 text-sm font-extrabold text-white">📝 MCD Birth Certificate Form</h4>
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h4 className="mb-4 text-sm font-bold text-slate-800">📝 MCD Birth Certificate Form</h4>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <DarkInput
-                      label="नाम / Name"
+                    <TextInput
+                      label="नाम / Name *"
                       value={value}
                       onChange={(e) => setValue(e.target.value.toUpperCase())}
                       placeholder="EX. RAJA KUMAR"
                     />
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-cyan-100">लिंग / Gender</label>
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">लिंग / Gender *</label>
                       <select
                         value={gender}
                         onChange={(e) => setGender(e.target.value)}
-                        className="w-full rounded-lg border border-cyan-500/30 bg-[#071a2b] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                       >
                         <option value="">Select Gender</option>
                         <option value="Male">पुरुष / MALE</option>
@@ -308,44 +297,44 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                       </select>
                     </div>
 
-                    <DarkInput
-                      label="जन्म तिथि / Date of Birth"
+                    <TextInput
+                      label="जन्म तिथि / Date of Birth *"
                       value={dob}
                       onChange={(e) => setDob(e.target.value)}
                       placeholder="DD/MM/YYYY"
                     />
 
-                    <DarkInput
-                      label="Place of Birth"
+                    <TextInput
+                      label="Place of Birth *"
                       value={placeOfBirth}
                       onChange={(e) => setPlaceOfBirth(e.target.value.toUpperCase())}
                       placeholder="PLACE OF BIRTH"
                     />
 
-                    <DarkInput
-                      label="पिता का नाम / Father Name"
+                    <TextInput
+                      label="पिता का नाम / Father Name *"
                       value={fatherName}
                       onChange={(e) => setFatherName(e.target.value.toUpperCase())}
                       placeholder="EX. RAM PRASAD"
                     />
 
-                    <DarkInput
-                      label="माता का नाम / Mother Name"
+                    <TextInput
+                      label="माता का नाम / Mother Name *"
                       value={motherName}
                       onChange={(e) => setMotherName(e.target.value.toUpperCase())}
                       placeholder="EX. SITA DEVI"
                     />
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-bold text-cyan-100">State</label>
-                      <div className="inline-flex rounded-lg border border-cyan-500 bg-[#0b2238] px-3 py-2 text-xs font-bold text-white">
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State</label>
+                      <div className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700">
                         📍 Delhi (MCD)
                       </div>
                     </div>
 
                     <div className="md:col-span-2">
-                      <DarkInput
-                        label="स्थायी पता / Permanent Address"
+                      <TextInput
+                        label="स्थायी पता / Permanent Address *"
                         value={permanentAddress}
                         onChange={(e) => setPermanentAddress(e.target.value.toUpperCase())}
                         placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN"
@@ -353,22 +342,22 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                     </div>
 
                     <div className="md:col-span-2">
-                      <DarkInput
-                        label="जन्म के समय पता / Address at time of Birth"
+                      <TextInput
+                        label="जन्म के समय पता / Address at time of Birth *"
                         value={birthAddress}
                         onChange={(e) => setBirthAddress(e.target.value.toUpperCase())}
                         placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN"
                       />
                     </div>
 
-                    <DarkInput
-                      label="पंजीकरण की तिथि / Date of Registration"
+                    <TextInput
+                      label="पंजीकरण की तिथि / Date of Registration *"
                       value={registrationDate}
                       onChange={(e) => setRegistrationDate(e.target.value)}
                       placeholder="DD/MM/YYYY"
                     />
 
-                    <label className="mt-7 flex items-center gap-2 text-xs font-semibold text-cyan-100">
+                    <label className="mt-7 flex items-center gap-2 text-xs font-semibold text-slate-600">
                       <input
                         type="checkbox"
                         checked={sameIssueDate}
@@ -423,6 +412,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                   <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
                     {field.label}
                   </label>
+
                   <input
                     id="modal-field"
                     value={value}
@@ -434,17 +424,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                 </>
               )}
 
-              <div
-                className={`mt-5 flex items-center justify-between rounded-xl px-4 py-3 ${
-                  isDelhiMCDBirth
-                    ? "border border-cyan-500/30 bg-[#0b2238]"
-                    : "border border-blue-100 bg-blue-50"
-                }`}
-              >
-                <span className={isDelhiMCDBirth ? "text-sm font-medium text-cyan-100" : "text-sm font-medium text-slate-600"}>
-                  Service Charge
-                </span>
-                <span className={isDelhiMCDBirth ? "font-extrabold text-cyan-300" : "font-extrabold text-blue-700"}>
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+                <span className="text-sm font-medium text-slate-600">Service Charge</span>
+                <span className="font-extrabold text-blue-700">
                   {charge > 0 ? `₹${charge}` : <span className="text-xs text-slate-400">Rate load ho raha hai...</span>}
                 </span>
               </div>
@@ -452,11 +434,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
               <button
                 onClick={handleProceed}
                 disabled={loading || charge === 0}
-                className={`mt-5 w-full rounded-xl py-3.5 font-bold text-white shadow-lg transition hover:opacity-90 active:scale-[.98] disabled:opacity-60 ${
-                  isDelhiMCDBirth
-                    ? "bg-gradient-to-r from-cyan-500 to-blue-600 shadow-cyan-500/20"
-                    : "bg-gradient-to-r from-blue-600 to-sky-500 shadow-blue-500/25"
-                }`}
+                className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
               >
                 {loading
                   ? "Processing..."
@@ -469,11 +447,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                         : `Proceed → (₹${charge})`}
               </button>
 
-              <p
-                className={`mt-3 flex items-center justify-center gap-1.5 text-[11px] ${
-                  isDelhiMCDBirth ? "text-cyan-100" : "text-slate-500"
-                }`}
-              >
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                 <Lock className="h-3 w-3" /> Secure request • Amount wallet se deduct hoga
               </p>
             </>
@@ -506,31 +480,6 @@ function TextInput({
         type={type}
         placeholder={placeholder}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-      />
-    </div>
-  )
-}
-
-function DarkInput({
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  label: string
-  value: string
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
-  placeholder?: string
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-bold text-cyan-100">{label}</label>
-      <input
-        value={value}
-        onChange={onChange}
-        type="text"
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-cyan-500/30 bg-[#071a2b] px-3 py-2.5 text-sm uppercase text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"
       />
     </div>
   )
