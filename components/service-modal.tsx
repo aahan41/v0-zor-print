@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import { Lock, X, Download } from "lucide-react"
+import { Lock, X } from "lucide-react"
 
 export type ActiveService = { service: string; category: string }
 
@@ -20,19 +20,51 @@ type ServiceModalProps = {
   active: ActiveService | null
   onClose: () => void
   onSubmit: (charge: number, payload: ServiceSubmitPayload) => void
-  serviceRate?: number  // Supabase se aata hai — optional for backward compat
+  serviceRate?: number
 }
 
 const INDIAN_STATES = [
-  "Andhra Pradesh","Bihar","Delhi","Gujarat","Haryana","Jharkhand",
-  "Madhya Pradesh","Maharashtra","Punjab","Rajasthan","Uttar Pradesh",
-  "Uttarakhand","West Bengal",
+  "Andhra Pradesh",
+  "Bihar",
+  "Delhi",
+  "Gujarat",
+  "Haryana",
+  "Jharkhand",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Punjab",
+  "Rajasthan",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
-  "Voter Mobile Link":      { label: "EPIC Number",         placeholder: "ENTER EPIC NUMBER",       maxLength: 12 },
-  "Voter PDF Original":     { label: "EPIC Number",         placeholder: "ENTER EPIC NUMBER",       maxLength: 12 },
-  "Learning Licence PDF":   { label: "Application Number",  placeholder: "Enter Application Number", maxLength: 20 },
+  "Voter Mobile Link": {
+    label: "EPIC Number",
+    placeholder: "ENTER EPIC NUMBER",
+    maxLength: 12,
+  },
+  "Voter PDF Original": {
+    label: "EPIC Number",
+    placeholder: "ENTER EPIC NUMBER",
+    maxLength: 12,
+  },
+  "Learning Licence PDF": {
+    label: "Application Number",
+    placeholder: "Enter Application Number",
+    maxLength: 20,
+  },
+  "Delhi MCD Birth": {
+    label: "Name",
+    placeholder: "ENTER NAME",
+    maxLength: 100,
+  },
+  "Delhi MCD": {
+    label: "Name",
+    placeholder: "ENTER NAME",
+    maxLength: 100,
+  },
 }
 
 const DEFAULT_FIELD = {
@@ -50,7 +82,15 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
 
-  // Rate: Supabase prop se, warna 0
+  const [gender, setGender] = useState("")
+  const [placeOfBirth, setPlaceOfBirth] = useState("")
+  const [fatherName, setFatherName] = useState("")
+  const [motherName, setMotherName] = useState("")
+  const [permanentAddress, setPermanentAddress] = useState("")
+  const [birthAddress, setBirthAddress] = useState("")
+  const [registrationDate, setRegistrationDate] = useState("")
+  const [sameIssueDate, setSameIssueDate] = useState(false)
+
   const charge = serviceRate ?? 0
 
   useEffect(() => {
@@ -60,6 +100,14 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
       setPassword("")
       setMobile("")
       setStateName("")
+      setGender("")
+      setPlaceOfBirth("")
+      setFatherName("")
+      setMotherName("")
+      setPermanentAddress("")
+      setBirthAddress("")
+      setRegistrationDate("")
+      setSameIssueDate(false)
       setLoading(false)
       setDone(false)
     }
@@ -69,6 +117,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose()
     }
+
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }, [onClose])
@@ -77,12 +126,60 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
 
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isLLExamPass = active.service === "LL Exam Pass"
+  const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setValue(e.target.value.toUpperCase().slice(0, field.maxLength))
   }
 
   function handleProceed() {
+    if (isDelhiMCDBirth) {
+      if (
+        !value.trim() ||
+        !gender ||
+        !dob ||
+        !placeOfBirth.trim() ||
+        !fatherName.trim() ||
+        !motherName.trim() ||
+        !permanentAddress.trim() ||
+        !birthAddress.trim() ||
+        !registrationDate
+      ) {
+        alert("Delhi MCD Birth form ke sabhi required fields bharo")
+        return
+      }
+
+      const details = [
+        `Service: Delhi MCD Birth Certificate`,
+        `Name: ${value}`,
+        `Gender: ${gender}`,
+        `Date of Birth: ${dob}`,
+        `Place of Birth: ${placeOfBirth}`,
+        `Father Name: ${fatherName}`,
+        `Mother Name: ${motherName}`,
+        `State: Delhi (MCD)`,
+        `Permanent Address: ${permanentAddress}`,
+        `Address at time of Birth: ${birthAddress}`,
+        `Date of Registration: ${registrationDate}`,
+        `Date of Issue Same as Registration: ${sameIssueDate ? "Yes" : "No"}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+        dob,
+        stateName: "Delhi (MCD)",
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
     if (isLLExamPass) {
       if (!value || !dob || !password || mobile.length !== 10 || !stateName) {
         alert("Please fill all required fields")
@@ -112,35 +209,57 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
-      onClick={(e: React.MouseEvent) => { if (e.target === e.currentTarget) onClose() }}
+      onClick={(e: React.MouseEvent) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-start justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-6 py-4 text-white">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
-              {active.category}
-            </p>
-            <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
-              {active.service}
-            </h3>
+      <div
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-2xl shadow-2xl ${
+          isDelhiMCDBirth ? "max-w-6xl bg-[#10243a] text-white" : "max-w-xl bg-white"
+        }`}
+      >
+        <div
+          className={`flex items-start justify-between px-6 py-4 ${
+            isDelhiMCDBirth
+              ? "border-b border-cyan-500/30 bg-[#0b1b2d] text-white"
+              : "bg-gradient-to-r from-blue-700 to-sky-500 text-white"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            {isDelhiMCDBirth && (
+              <img
+                src="/images/delhi-mcd-birth.png"
+                alt="Delhi MCD Birth"
+                className="h-14 w-14 rounded-full border border-cyan-400/40 object-contain"
+              />
+            )}
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                {active.category}
+              </p>
+              <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
+                {isDelhiMCDBirth ? "Delhi MCD Birth Certificate Form" : active.service}
+              </h3>
+            </div>
           </div>
+
           <button onClick={onClose} aria-label="Close" className="text-white/80 hover:text-white">
             <X className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="p-5">
+        <div className={isDelhiMCDBirth ? "p-5" : "p-5"}>
           {done ? (
-            /* ── Success State ───────────────────────────────────────── */
             <div className="space-y-4">
               <div className="py-4 text-center">
                 <div className="mb-2 text-5xl">✅</div>
-                <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className={isDelhiMCDBirth ? "text-lg font-bold text-white" : "text-lg font-bold text-gray-800"}>
+                  Request Submit Ho Gayi!
+                </p>
+                <p className={isDelhiMCDBirth ? "mt-1 text-sm text-cyan-100" : "mt-1 text-sm text-gray-500"}>
                   {active.service} — {value}
                 </p>
               </div>
@@ -149,27 +268,126 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                 ⏳ Admin PDF upload karega — Transaction Report mein Download button dikhega
               </div>
 
-              <p className="text-center text-xs text-orange-500">
-                💰 ₹{charge} wallet se deduct ho gaye
-              </p>
+              <p className="text-center text-xs text-orange-500">💰 ₹{charge} wallet se deduct ho gaye</p>
 
               <button
-                onClick={() => { setDone(false); setValue("") }}
+                onClick={() => {
+                  setDone(false)
+                  setValue("")
+                }}
                 className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
                 🔄 Doosra request karein
               </button>
             </div>
           ) : (
-            /* ── Form State ──────────────────────────────────────────── */
             <>
-              {isLLExamPass ? (
+              {isDelhiMCDBirth ? (
+                <div className="rounded-xl border border-cyan-500/30 bg-[#142b44] p-4">
+                  <h4 className="mb-5 text-sm font-extrabold text-white">📝 MCD Birth Certificate Form</h4>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <DarkInput
+                      label="नाम / Name"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value.toUpperCase())}
+                      placeholder="EX. RAJA KUMAR"
+                    />
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold text-cyan-100">लिंग / Gender</label>
+                      <select
+                        value={gender}
+                        onChange={(e) => setGender(e.target.value)}
+                        className="w-full rounded-lg border border-cyan-500/30 bg-[#071a2b] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
+                      >
+                        <option value="">Select Gender</option>
+                        <option value="Male">पुरुष / MALE</option>
+                        <option value="Female">महिला / FEMALE</option>
+                        <option value="Transgender">ट्रांसजेंडर / TRANSGENDER</option>
+                      </select>
+                    </div>
+
+                    <DarkInput
+                      label="जन्म तिथि / Date of Birth"
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                    />
+
+                    <DarkInput
+                      label="Place of Birth"
+                      value={placeOfBirth}
+                      onChange={(e) => setPlaceOfBirth(e.target.value.toUpperCase())}
+                      placeholder="PLACE OF BIRTH"
+                    />
+
+                    <DarkInput
+                      label="पिता का नाम / Father Name"
+                      value={fatherName}
+                      onChange={(e) => setFatherName(e.target.value.toUpperCase())}
+                      placeholder="EX. RAM PRASAD"
+                    />
+
+                    <DarkInput
+                      label="माता का नाम / Mother Name"
+                      value={motherName}
+                      onChange={(e) => setMotherName(e.target.value.toUpperCase())}
+                      placeholder="EX. SITA DEVI"
+                    />
+
+                    <div className="md:col-span-2">
+                      <label className="mb-1.5 block text-xs font-bold text-cyan-100">State</label>
+                      <div className="inline-flex rounded-lg border border-cyan-500 bg-[#0b2238] px-3 py-2 text-xs font-bold text-white">
+                        📍 Delhi (MCD)
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <DarkInput
+                        label="स्थायी पता / Permanent Address"
+                        value={permanentAddress}
+                        onChange={(e) => setPermanentAddress(e.target.value.toUpperCase())}
+                        placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <DarkInput
+                        label="जन्म के समय पता / Address at time of Birth"
+                        value={birthAddress}
+                        onChange={(e) => setBirthAddress(e.target.value.toUpperCase())}
+                        placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN"
+                      />
+                    </div>
+
+                    <DarkInput
+                      label="पंजीकरण की तिथि / Date of Registration"
+                      value={registrationDate}
+                      onChange={(e) => setRegistrationDate(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                    />
+
+                    <label className="mt-7 flex items-center gap-2 text-xs font-semibold text-cyan-100">
+                      <input
+                        type="checkbox"
+                        checked={sameIssueDate}
+                        onChange={(e) => setSameIssueDate(e.target.checked)}
+                        className="h-4 w-4"
+                      />
+                      Date of Issue = Date of Registration
+                    </label>
+                  </div>
+                </div>
+              ) : isLLExamPass ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
                     Service Charge: ₹{charge}
                   </div>
+
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="mb-4 text-sm font-bold text-slate-800">LL Exam — Application Details</h4>
+
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <TextInput label="Application Number *" value={value} onChange={handleChange} placeholder="Application No." />
                       <TextInput label="Date of Birth *" value={dob} onChange={(e) => setDob(e.target.value)} type="date" />
@@ -181,6 +399,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                         placeholder="10 Digit Mobile"
                         type="tel"
                       />
+
                       <div className="md:col-span-2">
                         <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State / UT *</label>
                         <select
@@ -190,7 +409,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                         >
                           <option value="">-- State Select Karein --</option>
                           {INDIAN_STATES.map((state) => (
-                            <option key={state} value={state}>{state}</option>
+                            <option key={state} value={state}>
+                              {state}
+                            </option>
                           ))}
                         </select>
                       </div>
@@ -213,29 +434,46 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate }: Service
                 </>
               )}
 
-              {/* Charge Row */}
-              <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-                <span className="text-sm font-medium text-slate-600">Service Charge</span>
-                <span className="font-extrabold text-blue-700">
-                  {charge > 0 ? `₹${charge}` : <span className="text-slate-400 text-xs">Rate load ho raha hai...</span>}
+              <div
+                className={`mt-5 flex items-center justify-between rounded-xl px-4 py-3 ${
+                  isDelhiMCDBirth
+                    ? "border border-cyan-500/30 bg-[#0b2238]"
+                    : "border border-blue-100 bg-blue-50"
+                }`}
+              >
+                <span className={isDelhiMCDBirth ? "text-sm font-medium text-cyan-100" : "text-sm font-medium text-slate-600"}>
+                  Service Charge
+                </span>
+                <span className={isDelhiMCDBirth ? "font-extrabold text-cyan-300" : "font-extrabold text-blue-700"}>
+                  {charge > 0 ? `₹${charge}` : <span className="text-xs text-slate-400">Rate load ho raha hai...</span>}
                 </span>
               </div>
 
               <button
                 onClick={handleProceed}
                 disabled={loading || charge === 0}
-                className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+                className={`mt-5 w-full rounded-xl py-3.5 font-bold text-white shadow-lg transition hover:opacity-90 active:scale-[.98] disabled:opacity-60 ${
+                  isDelhiMCDBirth
+                    ? "bg-gradient-to-r from-cyan-500 to-blue-600 shadow-cyan-500/20"
+                    : "bg-gradient-to-r from-blue-600 to-sky-500 shadow-blue-500/25"
+                }`}
               >
                 {loading
                   ? "Processing..."
                   : charge === 0
-                  ? "Rate load ho raha hai..."
-                  : isLLExamPass
-                  ? `Application Submit Karein (₹${charge})`
-                  : `Proceed → (₹${charge})`}
+                    ? "Rate load ho raha hai..."
+                    : isDelhiMCDBirth
+                      ? `Submit MCD Birth Request (₹${charge})`
+                      : isLLExamPass
+                        ? `Application Submit Karein (₹${charge})`
+                        : `Proceed → (₹${charge})`}
               </button>
 
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+              <p
+                className={`mt-3 flex items-center justify-center gap-1.5 text-[11px] ${
+                  isDelhiMCDBirth ? "text-cyan-100" : "text-slate-500"
+                }`}
+              >
                 <Lock className="h-3 w-3" /> Secure request • Amount wallet se deduct hoga
               </p>
             </>
@@ -268,6 +506,31 @@ function TextInput({
         type={type}
         placeholder={placeholder}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+      />
+    </div>
+  )
+}
+
+function DarkInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  placeholder?: string
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-bold text-cyan-100">{label}</label>
+      <input
+        value={value}
+        onChange={onChange}
+        type="text"
+        placeholder={placeholder}
+        className="w-full rounded-lg border border-cyan-500/30 bg-[#071a2b] px-3 py-2.5 text-sm uppercase text-white outline-none placeholder:text-slate-500 focus:border-cyan-400"
       />
     </div>
   )
