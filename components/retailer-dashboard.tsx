@@ -173,11 +173,13 @@ export function RetailerDashboard({
 
   async function loadServices() {
     setServicesLoading(true)
-    const { data } = await supabase
-      .from("services")
-      .select("*")
-      .eq("active", true)
-      .order("category")
+    const { data, error } = await supabase
+  .from("services")
+  .select("*")
+  .order("category")
+
+console.log("SERVICES:", data)
+console.log("ERROR:", error)
     setDbServices((data as DbService[]) ?? [])
     setServicesLoading(false)
   }
