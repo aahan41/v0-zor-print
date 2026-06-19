@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { LucideIcon } from "lucide-react"
-import { LogOut, Menu, Wallet, X } from "lucide-react"
+import { Bell, LogOut, Menu, Wallet, X } from "lucide-react"
 import { logoutAction } from "@/lib/auth-actions"
 
 export type NavItem = {
@@ -19,6 +19,8 @@ type DashboardShellProps = {
   active: string
   onNavigate: (key: string) => void
   balance?: number
+  notificationCount?: number
+  onBellClick?: () => void
   children: React.ReactNode
 }
 
@@ -30,6 +32,8 @@ export function DashboardShell({
   active,
   onNavigate,
   balance,
+  notificationCount,
+  onBellClick,
   children,
 }: DashboardShellProps) {
   const [open, setOpen] = useState(false)
@@ -83,6 +87,9 @@ export function DashboardShell({
     </div>
   )
 
+  const hasNotifications = typeof notificationCount === "number"
+  const showDot = hasNotifications && notificationCount! > 0
+
   return (
     <div className="flex min-h-screen bg-slate-100">
       <aside className="hidden w-64 shrink-0 bg-slate-900 lg:block">{SidebarContent}</aside>
@@ -116,6 +123,23 @@ export function DashboardShell({
                 <Wallet className="h-4 w-4" aria-hidden="true" />₹ {balance.toLocaleString("en-IN")}
               </span>
             )}
+
+            {hasNotifications && (
+              <button
+                type="button"
+                onClick={onBellClick}
+                className="relative rounded-full p-2 text-slate-600 transition hover:bg-slate-100"
+                aria-label="Notifications"
+              >
+                <Bell className="h-5 w-5" aria-hidden="true" />
+                {showDot && (
+                  <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white">
+                    {notificationCount! > 99 ? "99+" : notificationCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
                 {(userName || "U").charAt(0)}
