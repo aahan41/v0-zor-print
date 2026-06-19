@@ -555,11 +555,11 @@ export function RetailerDashboard({
                     <span>{group.category} • {group.services.length}</span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
                     {group.services.map((svc) => (
                       <div
                         key={svc.id}
-                        className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#2a1725] p-3 shadow-lg"
+                        className="h-[290px] overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#2a1725] p-3 shadow-lg"
                       >
                         <div className="relative flex flex-col items-center rounded-xl p-2 text-center">
                           <button className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-[#13243a] text-xs text-white shadow">
@@ -574,7 +574,7 @@ export function RetailerDashboard({
                             />
                           </div>
 
-                          <div className="mb-1 text-sm font-extrabold text-white drop-shadow-sm">{svc.name}</div>
+                          <div className="mb-1 flex min-h-[48px] items-center justify-center text-center text-sm font-extrabold text-white drop-shadow-sm">{svc.name}</div>
                           <div className="mb-4 text-sm font-extrabold text-cyan-400">₹{svc.rate}</div>
 
                           <div className="grid w-full grid-cols-2 gap-2">
