@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 import { Lock, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 
-export type ActiveService = { service: string; category: string; selectedVehicleType?: string }
+export type ActiveService = { service: string; category: string }
 
 export type ServiceSubmitPayload = {
   details: string
@@ -105,7 +105,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [vehicleType, setVehicleType] = useState("")
   const [fuelType, setFuelType] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
-  const [chassisNumber, setChassisNumber] = useState("")
   const [vehiclePhoto, setVehiclePhoto] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
 
@@ -126,10 +125,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setBirthAddress("")
       setRegistrationDate("")
       setSameIssueDate(false)
-      setVehicleType(active.selectedVehicleType ?? "")
+      setVehicleType("")
       setFuelType("")
       setVehicleNumber("")
-      setChassisNumber("")
       setVehiclePhoto(null)
       setUploading(false)
       setLoading(false)
@@ -194,7 +192,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Fuel Type: ${fuelType}`,
         `Vehicle Number: ${vehicleNumber.toUpperCase()}`,
         `Mobile Number: ${mobile}`,
-        `Chassis Number: ${chassisNumber ? chassisNumber.toUpperCase() : "-"}`,
       ].join("\n")
 
       onSubmit(pucCharge, {
@@ -352,35 +349,22 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             <>
               {isPucApply ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <FeeCard label="Current Wallet" value={`₹${walletBalance ?? 0}`} highlight />
-                    <FeeCard label="2 Wheeler Fee" value={`₹${PUC_VEHICLE_FEES["Bike (2 Wheeler)"]}`} />
-                    <FeeCard label="4 Wheeler Fee" value={`₹${PUC_VEHICLE_FEES["Car (4 Wheeler)"]}`} />
-                    <FeeCard label="3 Wheeler Fee" value={`₹${PUC_VEHICLE_FEES["Commercial / 3 Wheeler"]}`} />
-                  </div>
-
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="mb-4 text-sm font-bold text-slate-800">🚗 PUC Certificate Apply</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
                         <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Vehicle Type *</label>
-                        {active.selectedVehicleType ? (
-                          <div className="w-full rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-extrabold text-cyan-700">
-                            {active.selectedVehicleType} — ₹{PUC_VEHICLE_FEES[active.selectedVehicleType]}
-                          </div>
-                        ) : (
-                          <select
-                            value={vehicleType}
-                            onChange={(e) => setVehicleType(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">Select Vehicle</option>
-                            <option value="Bike (2 Wheeler)">Bike (2 Wheeler)</option>
-                            <option value="Car (4 Wheeler)">Car (4 Wheeler)</option>
-                            <option value="Commercial / 3 Wheeler">Commercial / 3 Wheeler</option>
-                          </select>
-                        )}
+                        <select
+                          value={vehicleType}
+                          onChange={(e) => setVehicleType(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        >
+                          <option value="">Select Vehicle Type</option>
+                          <option value="Bike (2 Wheeler)">Bike (2 Wheeler) - ₹100</option>
+                          <option value="Car (4 Wheeler)">Car (4 Wheeler) - ₹130</option>
+                          <option value="Commercial / 3 Wheeler">Commercial / 3 Wheeler - ₹150</option>
+                        </select>
                       </div>
 
                       <div>
@@ -414,13 +398,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                         type="tel"
                       />
 
-                      <TextInput
-                        label="Chassis Number"
-                        value={chassisNumber}
-                        onChange={(e) => setChassisNumber(e.target.value.toUpperCase())}
-                        placeholder="ENTER CHASSIS NUMBER"
-                      />
-
                       <div>
                         <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Vehicle Photo *</label>
                         <input
@@ -431,13 +408,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                         />
                       </div>
                     </div>
-
-                    {vehicleType && (
-                      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-700">
-                        Charges: 2 Wheeler ₹100, 4 Wheeler ₹130, Commercial / 3 Wheeler ₹150. Submit karte hi charge wallet
-                        se deduct hoga.
-                      </div>
-                    )}
                   </div>
                 </div>
               ) : isDelhiMCDBirth ? (
@@ -662,19 +632,6 @@ function TextInput({
         placeholder={placeholder}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
       />
-    </div>
-  )
-}
-
-function FeeCard({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div
-      className={`rounded-xl border px-3 py-3 text-center ${
-        highlight ? "border-green-300 bg-green-50" : "border-blue-100 bg-blue-50"
-      }`}
-    >
-      <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`text-lg font-extrabold ${highlight ? "text-green-700" : "text-blue-700"}`}>{value}</p>
     </div>
   )
 }
