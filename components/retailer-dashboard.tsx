@@ -32,14 +32,15 @@ type ServiceRequestRow = {
   created_at: string | null
 }
 
-const SERVICES = [
-  { id: "voter-pdf", category: "Voter Services", name: "Voter PDF Original", icon: "🗳️" },
-  { id: "voter-link", category: "Voter Services", name: "Voter Mobile Link", icon: "🗳️" },
-  { id: "ll-pdf", category: "Learning Exam", name: "Learning Licence PDF", icon: "📚" },
-  { id: "ll-exam", category: "Learning Exam", name: "LL Exam Pass", icon: "📚" },
-]
+// Live service type from Supabase
+type DbService = {
+  id: string
+  name: string
+  category: string
+  rate: number
+  active: boolean
+}
 
-const CATEGORIES = ["Voter Services", "Learning Exam"]
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
 const NAV: NavItem[] = [
@@ -64,18 +65,11 @@ function QRModal({
 
   async function handleSubmit() {
     const cleanUtr = utr.trim().toUpperCase()
-
-    if (cleanUtr.length < 6) {
-      alert("Sahi UTR/Transaction ID dalein")
-      return
-    }
-
+    if (cleanUtr.length < 6) { alert("Sahi UTR/Transaction ID dalein"); return }
     if (submitting || submitted) return
-
     setSubmitting(true)
     const ok = await onSubmit(cleanUtr)
     setSubmitting(false)
-
     if (ok) setSubmitted(true)
   }
 
@@ -87,9 +81,7 @@ function QRModal({
             <p className="text-xs font-semibold uppercase text-white/70">Payment</p>
             <h3 className="text-lg font-extrabold">₹{amount} Add Karein</h3>
           </div>
-          <button onClick={onClose}>
-            <X className="h-6 w-6" />
-          </button>
+          <button onClick={onClose}><X className="h-6 w-6" /></button>
         </div>
 
         <div className="p-5">
@@ -98,18 +90,13 @@ function QRModal({
               <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
               <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
               <p className="text-sm text-gray-500">Admin verify karke approve karega.</p>
-              <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">
-                Theek Hai
-              </button>
+              <button onClick={onClose} className="mt-2 w-full rounded-xl bg-blue-600 py-3 font-bold text-white">Theek Hai</button>
             </div>
           ) : (
             <>
               <div className="mb-4 text-center">
-                <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-5 py-1.5 text-lg font-bold text-blue-700">
-                  ₹{amount}
-                </span>
+                <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-5 py-1.5 text-lg font-bold text-blue-700">₹{amount}</span>
               </div>
-
               <div className="mb-4 flex flex-col items-center">
                 <div className="overflow-hidden rounded-2xl border-4 border-blue-100 shadow-md">
                   <img src="/images/payment-qr.jpeg" alt="Payment QR" className="h-56 w-56 object-contain" />
@@ -117,14 +104,12 @@ function QRModal({
                 <p className="mt-2 text-sm font-bold text-gray-700">Irshad Enterprises</p>
                 <p className="text-xs text-gray-400">PhonePe • BHIM UPI</p>
               </div>
-
               <input
                 value={utr}
                 onChange={(e) => setUtr(e.target.value.toUpperCase())}
                 placeholder="Transaction ID / UTR"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
               />
-
               <button
                 onClick={handleSubmit}
                 disabled={submitting || submitted}
@@ -152,6 +137,11 @@ export function RetailerDashboard({
   const [balance, setBalance] = useState(0)
   const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
+
+  // Live services from Supabase
+  const [dbServices, setDbServices] = useState<DbService[]>([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const [selectedAmount, setSelectedAmount] = useState(100)
   const [customAmount, setCustomAmount] = useState("100")
@@ -181,8 +171,37 @@ export function RetailerDashboard({
     setMyRequests((reqData as ServiceRequestRow[]) ?? [])
   }
 
+  async function loadServices() {
+    setServicesLoading(true)
+    const { data } = await supabase
+      .from("services")
+      .select("*")
+      .eq("active", true)
+      .order("category")
+    setDbServices((data as DbService[]) ?? [])
+    setServicesLoading(false)
+  }
+
   useEffect(() => {
     loadData()
+    loadServices()
+  }, [])
+
+  // Group live services by category
+  const filteredServices = dbServices.filter(
+    (s) =>
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.category.toLowerCase().includes(searchQuery.toLowerCase())
+  )
+
+  const grouped = filteredServices.reduce<{ category: string; services: DbService[] }[]>((acc, svc) => {
+    const existing = acc.find((g) => g.category === svc.category)
+    if (existing) {
+      existing.services.push(svc)
+    } else {
+      acc.push({ category: svc.category, services: [svc] })
+    }
+    return acc
   }, [])
 
   function handleAmountSelect(amt: number) {
@@ -197,24 +216,14 @@ export function RetailerDashboard({
 
   function handleAddMoney() {
     const amt = parseInt(customAmount) || selectedAmount
-
-    if (amt < 50 || amt > 3000) {
-      alert("Amount ₹50 se ₹3000 ke beech hona chahiye")
-      return
-    }
-
+    if (amt < 50 || amt > 3000) { alert("Amount ₹50 se ₹3000 ke beech hona chahiye"); return }
     setSelectedAmount(amt)
     setShowQR(true)
   }
 
   async function handleWalletSubmit(utr: string): Promise<boolean> {
-    if (!user) {
-      alert("User data nahi mila")
-      return false
-    }
-
+    if (!user) { alert("User data nahi mila"); return false }
     const cleanUtr = utr.trim().toUpperCase()
-
     const { data: existing } = await supabase
       .from("wallet_requests")
       .select("id")
@@ -222,10 +231,7 @@ export function RetailerDashboard({
       .eq("utr", cleanUtr)
       .maybeSingle()
 
-    if (existing) {
-      alert("Ye UTR pehle se submit ho chuka hai. Duplicate request allowed nahi hai.")
-      return false
-    }
+    if (existing) { alert("Ye UTR pehle se submit ho chuka hai. Duplicate request allowed nahi hai."); return false }
 
     const { error } = await supabase.from("wallet_requests").insert({
       user_id: user.id,
@@ -235,26 +241,14 @@ export function RetailerDashboard({
       status: "Pending",
     })
 
-    if (error) {
-      alert(error.message)
-      return false
-    }
-
+    if (error) { alert(error.message); return false }
     await loadData()
     return true
   }
 
   async function handleSubmit(charge: number, payload: any) {
-    if (!user) {
-      alert("User data nahi mila. Dobara login karein.")
-      return
-    }
-
-    if (user.status === "Blocked") {
-      alert("Aapka account blocked hai. Admin se contact karein.")
-      return
-    }
-
+    if (!user) { alert("User data nahi mila. Dobara login karein."); return }
+    if (user.status === "Blocked") { alert("Aapka account blocked hai. Admin se contact karein."); return }
     if (balance < charge) {
       alert(`Wallet balance kam hai. Service charge ₹${charge} hai. Pehle Add Balance karein.`)
       setActive(null)
@@ -263,13 +257,8 @@ export function RetailerDashboard({
     }
 
     const newBalance = Math.max(0, balance - charge)
-
     const { error: balanceError } = await supabase.from("users").update({ balance: newBalance }).eq("id", user.id)
-
-    if (balanceError) {
-      alert(balanceError.message)
-      return
-    }
+    if (balanceError) { alert(balanceError.message); return }
 
     const { error: requestError } = await supabase.from("service_requests").insert({
       user_id: user.id,
@@ -294,15 +283,14 @@ export function RetailerDashboard({
     await loadData()
   }
 
-  const grouped = CATEGORIES.map((cat) => ({
-    category: cat,
-    icon: SERVICES.find((s) => s.category === cat)?.icon ?? "📄",
-    services: SERVICES.filter((s) => s.category === cat),
-  }))
-
   const txCount = myRequests.filter((r) => r.status === "Completed").length
   const pendingCount = myRequests.filter((r) => r.status === "Pending").length
   const finalAmount = parseInt(customAmount) || selectedAmount
+
+  // Find the rate for active service (from Supabase)
+  function getServiceRate(serviceName: string): number {
+    return dbServices.find((s) => s.name === serviceName)?.rate ?? 0
+  }
 
   return (
     <DashboardShell
@@ -316,6 +304,7 @@ export function RetailerDashboard({
     >
       {activePage === "services" && (
         <div>
+          {/* Stats */}
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-xl bg-green-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Wallet Balance</div>
@@ -323,7 +312,7 @@ export function RetailerDashboard({
             </div>
             <div className="rounded-xl bg-blue-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Total Services</div>
-              <div className="text-2xl font-medium">{SERVICES.length}</div>
+              <div className="text-2xl font-medium">{dbServices.length}</div>
             </div>
             <div className="rounded-xl bg-purple-500 p-4 text-white">
               <div className="mb-1 text-xs opacity-90">Transactions</div>
@@ -341,39 +330,51 @@ export function RetailerDashboard({
             </div>
           )}
 
+          {/* Search */}
           <div className="mb-4">
             <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full max-w-xs rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm"
               placeholder="Search services..."
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {grouped.map((group) => (
-              <div key={group.category} className="overflow-hidden rounded-xl border border-[#1e3a5f] bg-[#0d1b2e]">
-                <div className="p-5 text-center">
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-white/10 text-2xl">
-                    {group.icon}
+          {/* Services Grid */}
+          {servicesLoading ? (
+            <div className="py-10 text-center text-sm text-slate-500">Services load ho rahi hain...</div>
+          ) : grouped.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-500">
+              {searchQuery ? "Koi service match nahi mili." : "Admin ne abhi koi service add nahi ki hai."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {grouped.map((group) => (
+                <div key={group.category} className="overflow-hidden rounded-xl border border-[#1e3a5f] bg-[#0d1b2e]">
+                  <div className="p-5 text-center">
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/20 bg-white/10 text-2xl">
+                      📄
+                    </div>
+                    <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
+                    <div className="text-xs text-blue-400">{group.services.length} services</div>
                   </div>
-                  <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
-                  <div className="text-xs text-blue-400">{group.services.length} services</div>
-                </div>
 
-                <div className="bg-white/5">
-                  {group.services.map((svc) => (
-                    <button
-                      key={svc.id}
-                      onClick={() => setActive({ service: svc.name, category: svc.category })}
-                      className="flex w-full items-center justify-between border-t border-white/10 px-4 py-3 text-left hover:bg-white/5"
-                    >
-                      <span className="text-xs text-[#cdd6e4]">{svc.name}</span>
-                      <span className="text-sm text-blue-400">›</span>
-                    </button>
-                  ))}
+                  <div className="bg-white/5">
+                    {group.services.map((svc) => (
+                      <button
+                        key={svc.id}
+                        onClick={() => setActive({ service: svc.name, category: svc.category })}
+                        className="flex w-full items-center justify-between border-t border-white/10 px-4 py-3 text-left hover:bg-white/5"
+                      >
+                        <span className="text-xs text-[#cdd6e4]">{svc.name}</span>
+                        <span className="text-xs font-semibold text-blue-400">₹{svc.rate}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -391,9 +392,7 @@ export function RetailerDashboard({
                   key={amt}
                   onClick={() => handleAmountSelect(amt)}
                   className={`rounded-xl border py-2.5 text-sm font-bold ${
-                    selectedAmount === amt
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-200 bg-white text-slate-700"
+                    selectedAmount === amt ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
                   ₹{amt}
@@ -424,7 +423,6 @@ export function RetailerDashboard({
       {activePage === "transactions" && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-4 py-3 font-bold text-slate-800">Meri Requests</div>
-
           {myRequests.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">Abhi koi request nahi hai.</div>
           ) : (
@@ -450,18 +448,12 @@ export function RetailerDashboard({
                       <td className="px-4 py-3">{r.status}</td>
                       <td className="px-4 py-3 text-right">
                         {r.pdf_url ? (
-                          <a
-                            href={r.pdf_url}
-                            download={r.pdf_name ?? "zor-print-document.pdf"}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Download
+                          <a href={r.pdf_url} download={r.pdf_name ?? "zor-print-document.pdf"} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-bold text-white">
+                            <Download className="h-3.5 w-3.5" /> Download
                           </a>
                         ) : r.status === "Pending" ? (
                           <span className="inline-flex items-center gap-1 text-xs text-amber-600">
-                            <Clock className="h-3.5 w-3.5" />
-                            Admin processing...
+                            <Clock className="h-3.5 w-3.5" /> Admin processing...
                           </span>
                         ) : (
                           <span className="text-xs text-red-400">Rejected</span>
@@ -479,7 +471,6 @@ export function RetailerDashboard({
       {activePage === "profile" && user && (
         <div className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-5 text-xl font-bold text-slate-800">My Profile</h2>
-
           <div className="grid gap-4 md:grid-cols-2">
             <ProfileItem label="Retailer ID" value={user.retailer_id || "-"} />
             <ProfileItem label="Name" value={user.name || userName || "-"} />
@@ -487,16 +478,19 @@ export function RetailerDashboard({
             <ProfileItem label="Email" value={user.email || "-"} />
             <ProfileItem label="Wallet Balance" value={`₹${balance}`} />
             <ProfileItem label="Status" value={user.status || "Active"} />
-            <ProfileItem
-              label="Join Date"
-              value={user.created_at ? new Date(user.created_at).toLocaleDateString("en-IN") : "-"}
-            />
+            <ProfileItem label="Join Date" value={user.created_at ? new Date(user.created_at).toLocaleDateString("en-IN") : "-"} />
             <ProfileItem label="Total Requests" value={`${myRequests.length}`} />
           </div>
         </div>
       )}
 
-      <ServiceModal active={active} onClose={() => setActive(null)} onSubmit={handleSubmit} />
+      {/* ServiceModal ko active service ka rate pass karo */}
+      <ServiceModal
+        active={active}
+        onClose={() => setActive(null)}
+        onSubmit={handleSubmit}
+        serviceRate={active ? getServiceRate(active.service) : undefined}
+      />
 
       {showQR && <QRModal amount={selectedAmount} onClose={() => setShowQR(false)} onSubmit={handleWalletSubmit} />}
     </DashboardShell>
