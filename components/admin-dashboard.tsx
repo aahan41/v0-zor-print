@@ -133,8 +133,42 @@ export function AdminDashboard({ userName }: { userName: string }) {
     setLoading(false)
   }
 
+  // Silent refresh for realtime updates — doesn't toggle the full-page loading state,
+  // so the bell/badge updates live without flashing "Loading..." over the screen.
+  async function refreshCounts() {
+    const [w, s, c] = await Promise.all([
+      supabase.from("wallet_requests").select("*").order("created_at", { ascending: false }),
+      supabase.from("service_requests").select("*").order("created_at", { ascending: false }),
+      supabase.from("complaints").select("*").order("created_at", { ascending: false }),
+    ])
+
+    setWalletReqs((w.data as WalletRequest[]) ?? [])
+    setServiceRequests((s.data as ServiceRequest[]) ?? [])
+    setComplaints((c.data as Complaint[]) ?? [])
+  }
+
   useEffect(() => {
     loadData()
+  }, [])
+
+  // Realtime: listen for changes on the tables that drive the notification bell.
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-notifications")
+      .on("postgres_changes", { event: "*", schema: "public", table: "wallet_requests" }, () => {
+        refreshCounts()
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, () => {
+        refreshCounts()
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "complaints" }, () => {
+        refreshCounts()
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
   }, [])
 
   function userNameById(id?: string | null) {
@@ -452,9 +486,12 @@ export function AdminDashboard({ userName }: { userName: string }) {
     .reduce((sum, r) => sum + Number(r.amount ?? 0), 0)
 
   const pendingWallet = walletReqs.filter((w) => w.status === "Pending").length
+  const pendingServiceRequests = serviceRequests.filter((r) => r.status === "Pending").length
   const openComplaints = complaints.filter((c) => c.status === "Open").length
   const activeUsers = users.filter((u) => u.status === "Active").length
   const completedRequests = serviceRequests.filter((r) => r.status === "Completed").length
+
+  const notificationCount = pendingWallet + pendingServiceRequests + openComplaints
 
   return (
     <DashboardShell
@@ -464,6 +501,8 @@ export function AdminDashboard({ userName }: { userName: string }) {
       nav={NAV}
       active={active}
       onNavigate={setActive}
+      notificationCount={notificationCount}
+      onBellClick={() => setActive("overview")}
     >
       {loading && <div className="rounded-xl bg-white p-5 text-sm text-slate-500">Loading...</div>}
 
@@ -472,8 +511,36 @@ export function AdminDashboard({ userName }: { userName: string }) {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Total Users" value={`${users.length}`} sub="Registered users" tone="blue" />
             <Stat label="Revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} sub="Completed requests" tone="emerald" />
-            <Stat label="Pending Wallet" value={`${pendingWallet}`} sub="Needs review" tone="amber" />
-            <Stat label="Open Complaints" value={`${openComplaints}`} sub="Action required" tone="rose" />
+            <Stat
+              label="Pending Wallet"
+              value={`${pendingWallet}`}
+              sub="Needs review"
+              tone="amber"
+              onClick={() => setActive("wallet")}
+            />
+            <Stat
+              label="Open Complaints"
+              value={`${openComplaints}`}
+              sub="Action required"
+              tone="rose"
+              onClick={() => setActive("complaints")}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Stat
+              label="Pending Service Requests"
+              value={`${pendingServiceRequests}`}
+              sub="Awaiting completion"
+              tone="blue"
+              onClick={() => setActive("transactions")}
+            />
+            <Stat
+              label="Total Pending Actions"
+              value={`${notificationCount}`}
+              sub="Wallet + Requests + Complaints"
+              tone="amber"
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -1023,11 +1090,13 @@ function Stat({
   value,
   sub,
   tone,
+  onClick,
 }: {
   label: string
   value: string
   sub: string
   tone: "blue" | "emerald" | "amber" | "rose"
+  onClick?: () => void
 }) {
   const tones = {
     blue: "bg-blue-600",
@@ -1037,7 +1106,10 @@ function Stat({
   }
 
   return (
-    <div className="rounded-2xl border bg-white p-5 shadow-sm">
+    <div
+      onClick={onClick}
+      className={`rounded-2xl border bg-white p-5 shadow-sm ${onClick ? "cursor-pointer transition hover:shadow-md" : ""}`}
+    >
       <div className={`mb-3 h-2 w-12 rounded-full ${tones[tone]}`} />
       <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-extrabold text-slate-800">{value}</p>
