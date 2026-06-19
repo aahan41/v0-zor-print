@@ -52,10 +52,10 @@ type ComplaintRow = {
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
 const CATEGORY_IMAGES: Record<string, string> = {
-  "Voter Services": "/images/voter.jpg",
-  "Learning Exam": "/images/ll-exam.jpg",
-  "MCD Services": "/images/delhi-mcd-birth.png",
-  "PUC Services": "/images/puc.png",
+  "Voter Services": "/images/voter-services.jpg",
+  "Learning Exam": "/images/learning-exam.jpg",
+  "MCD Services": "/images/mcd-birth.jpg",
+  "PUC Services": "/images/puc-logo.jpg",
 }
 
 const NAV: NavItem[] = [
@@ -261,6 +261,7 @@ export function RetailerDashboard({
   const [balance, setBalance] = useState(0)
   const [myRequests, setMyRequests] = useState<ServiceRequestRow[]>([])
   const [active, setActive] = useState<ActiveService | null>(null)
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
   const [myComplaints, setMyComplaints] = useState<ComplaintRow[]>([])
 
   const [dbServices, setDbServices] = useState<DbService[]>([])
@@ -477,7 +478,11 @@ export function RetailerDashboard({
   const finalAmount = parseInt(customAmount) || selectedAmount
 
   function getServiceRate(serviceName: string): number {
-    return dbServices.find((s) => s.name === serviceName)?.rate ?? 0
+    if (serviceName.includes("Bike (2 Wheeler)")) return 100
+    if (serviceName.includes("Car (4 Wheeler)")) return 130
+    if (serviceName.includes("Commercial / 3 Wheeler")) return 150
+    const baseName = serviceName.split(" - ")[0]
+    return dbServices.find((s) => s.name === baseName || s.name === serviceName)?.rate ?? 0
   }
 
   return (
@@ -533,31 +538,84 @@ export function RetailerDashboard({
               {searchQuery ? "Koi service match nahi mili." : "Admin ne abhi koi service add nahi ki hai."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-6">
               {grouped.map((group) => (
-                <div key={group.category} className="overflow-hidden rounded-xl border border-[#1e3a5f] bg-[#0d1b2e]">
-                  <div className="p-5 text-center">
-                    <div className="mx-auto mb-3 h-16 w-16 overflow-hidden rounded-full border-2 border-white/20 bg-white/10">
-                      <img
-                        src={CATEGORY_IMAGES[group.category] || "/images/voter.jpg"}
-                        alt={group.category}
-                        className="h-full w-full object-contain p-1"
-                      />
-                    </div>
-                    <div className="mb-1 text-sm font-medium text-white">{group.category}</div>
-                    <div className="text-xs text-blue-400">{group.services.length} services</div>
+                <div key={group.category}>
+                  <div className="mb-3 flex items-center gap-2 text-base font-extrabold text-white">
+                    <span>{group.category === "PUC Services" ? "🚗" : group.category === "Voter Services" ? "🗳️" : "📌"}</span>
+                    <span>{group.category} • {group.services.length}</span>
                   </div>
 
-                  <div className="bg-white/5">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {group.services.map((svc) => (
-                      <button
+                      <div
                         key={svc.id}
-                        onClick={() => setActive({ service: svc.name, category: svc.category })}
-                        className="flex w-full items-center justify-between border-t border-white/10 px-4 py-3 text-left hover:bg-white/5"
+                        className="overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#2a1725] p-3 shadow-lg"
                       >
-                        <span className="text-xs text-[#cdd6e4]">{svc.name}</span>
-                        <span className="text-xs font-semibold text-blue-400">₹{svc.rate}</span>
-                      </button>
+                        <div className="relative flex flex-col items-center rounded-xl p-2 text-center">
+                          <button className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-[#13243a] text-xs text-white shadow">
+                            ★
+                          </button>
+
+                          <div className="mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
+                            <img
+                              src={CATEGORY_IMAGES[group.category] || "/images/voter-services.jpg"}
+                              alt={svc.name}
+                              className="h-full w-full object-contain"
+                            />
+                          </div>
+
+                          <div className="mb-1 text-sm font-extrabold text-white">{svc.name}</div>
+                          <div className="mb-4 text-sm font-extrabold text-cyan-400">₹{svc.rate}</div>
+
+                          <div className="grid w-full grid-cols-2 gap-2">
+                            <button
+                              onClick={() => {
+                                if (svc.category === "PUC Services") {
+                                  setExpandedCategory(expandedCategory === svc.id ? null : svc.id)
+                                } else {
+                                  setActive({ service: svc.name, category: svc.category })
+                                }
+                              }}
+                              className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-extrabold text-white hover:bg-cyan-400"
+                            >
+                              Apply
+                            </button>
+
+                            <button
+                              onClick={() => setActivePage("transactions")}
+                              className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/15"
+                            >
+                              List
+                            </button>
+                          </div>
+                        </div>
+
+                        {expandedCategory === svc.id && svc.category === "PUC Services" && (
+                          <div className="mt-3 space-y-2 rounded-xl border border-cyan-500/20 bg-[#0d1b2e] p-3">
+                            <p className="text-xs font-bold text-slate-300">Select Vehicle Type</p>
+                            {[
+                              { label: "Bike (2 Wheeler)", price: 100 },
+                              { label: "Car (4 Wheeler)", price: 130 },
+                              { label: "Commercial / 3 Wheeler", price: 150 },
+                            ].map((item) => (
+                              <button
+                                key={item.label}
+                                onClick={() =>
+                                  setActive({
+                                    service: `${svc.name} - ${item.label}`,
+                                    category: svc.category,
+                                  })
+                                }
+                                className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-left text-sm hover:bg-white/10"
+                              >
+                                <span className="font-semibold text-white">{item.label}</span>
+                                <span className="font-extrabold text-cyan-400">₹{item.price}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </div>
