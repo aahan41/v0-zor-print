@@ -3,8 +3,6 @@
 import type React from "react"
 import { useEffect, useState } from "react"
 import { Lock, X, Download } from "lucide-react"
-import { prices, DEFAULT_PRICE } from "@/lib/services-data"
-import { readStore, subscribeStore } from "@/lib/local-store"
 
 export type ActiveService = { service: string; category: string }
 
@@ -22,6 +20,7 @@ type ServiceModalProps = {
   active: ActiveService | null
   onClose: () => void
   onSubmit: (charge: number, payload: ServiceSubmitPayload) => void
+  serviceRate?: number  // Supabase se aata hai — optional for backward compat
 }
 
 const INDIAN_STATES = [
@@ -31,9 +30,9 @@ const INDIAN_STATES = [
 ]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
-  "Voter Mobile Link": { label: "EPIC Number", placeholder: "ENTER EPIC NUMBER", maxLength: 12 },
-  "Voter PDF Original": { label: "EPIC Number", placeholder: "ENTER EPIC NUMBER", maxLength: 12 },
-  "Learning Licence PDF": { label: "Application Number", placeholder: "Enter Application Number", maxLength: 20 },
+  "Voter Mobile Link":      { label: "EPIC Number",         placeholder: "ENTER EPIC NUMBER",       maxLength: 12 },
+  "Voter PDF Original":     { label: "EPIC Number",         placeholder: "ENTER EPIC NUMBER",       maxLength: 12 },
+  "Learning Licence PDF":   { label: "Application Number",  placeholder: "Enter Application Number", maxLength: 20 },
 }
 
 const DEFAULT_FIELD = {
@@ -42,7 +41,7 @@ const DEFAULT_FIELD = {
   maxLength: 30,
 }
 
-export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
+export function ServiceModal({ active, onClose, onSubmit, serviceRate }: ServiceModalProps) {
   const [value, setValue] = useState("")
   const [dob, setDob] = useState("")
   const [password, setPassword] = useState("")
@@ -50,9 +49,9 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   const [stateName, setStateName] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
-  const [downloadName, setDownloadName] = useState("")
-  const [reqId, setReqId] = useState<string | null>(null)
+
+  // Rate: Supabase prop se, warna 0
+  const charge = serviceRate ?? 0
 
   useEffect(() => {
     if (active) {
@@ -63,25 +62,8 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
       setStateName("")
       setLoading(false)
       setDone(false)
-      setDownloadUrl(null)
-      setDownloadName("")
-      setReqId(null)
     }
   }, [active])
-
-  useEffect(() => {
-    if (!done || !reqId) return
-    const check = () => {
-      const store = readStore()
-      const req = store.serviceRequests.find((r) => r.id === reqId)
-      if (req?.pdfUrl) {
-        setDownloadUrl(req.pdfUrl)
-        setDownloadName(req.pdfName ?? "document.pdf")
-      }
-    }
-    check()
-    return subscribeStore(check)
-  }, [done, reqId])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -93,13 +75,11 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
 
   if (!active) return null
 
-  const charge = prices[active.service] ?? DEFAULT_PRICE
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isLLExamPass = active.service === "LL Exam Pass"
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const raw = e.target.value.toUpperCase()
-    setValue(raw.slice(0, field.maxLength))
+    setValue(e.target.value.toUpperCase().slice(0, field.maxLength))
   }
 
   function handleProceed() {
@@ -124,18 +104,6 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
     })
 
     setTimeout(() => {
-      const store = readStore()
-      const req = store.serviceRequests[store.serviceRequests.length - 1]
-      if (req) {
-        setReqId(req.id)
-        if (req.pdfUrl) {
-          setDownloadUrl(req.pdfUrl)
-          setDownloadName(req.pdfName ?? "document.pdf")
-        } else {
-          setDownloadUrl(null)
-          setDownloadName(`${active.service}_${value}.pdf`)
-        }
-      }
       setLoading(false)
       setDone(true)
     }, 1500)
@@ -144,9 +112,7 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
-      onClick={(e: React.MouseEvent) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
+      onClick={(e: React.MouseEvent) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-modal-title"
@@ -169,65 +135,38 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
 
         <div className="p-5">
           {done ? (
+            /* ── Success State ───────────────────────────────────────── */
             <div className="space-y-4">
-              <div className="text-center py-4">
-                <div className="text-5xl mb-2">✅</div>
-                <p className="font-bold text-gray-800 text-lg">Request Complete!</p>
-                <p className="text-sm text-gray-500 mt-1">
+              <div className="py-4 text-center">
+                <div className="mb-2 text-5xl">✅</div>
+                <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
+                <p className="mt-1 text-sm text-gray-500">
                   {active.service} — {value}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-3">
-                <span className="text-3xl">📄</span>
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">{downloadName}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {downloadUrl ? "Download ke liye ready ✅" : "Admin PDF upload kar raha hai..."}
-                  </p>
-                </div>
+              <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-sm text-blue-700">
+                ⏳ Admin PDF upload karega — Transaction Report mein Download button dikhega
               </div>
-
-              {downloadUrl ? (<a
-                
-                  href={downloadUrl} 
-                  download={downloadName}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white hover:bg-green-700 transition text-sm"
-                >
-                  <Download className="h-4 w-4" />
-                  ⬇ Download PDF
-                </a>
-              ) : (
-                <div className="space-y-2">
-                  <div className="text-center text-sm text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-xl py-3 px-4">
-                    ⏳ Admin PDF upload karega — yahan Download button aayega automatically
-                  </div>
-                  <p className="text-center text-xs text-gray-400">
-                    Page band mat karo — PDF ready hone par button dikhe ga
-                  </p>
-                </div>
-              )}
 
               <p className="text-center text-xs text-orange-500">
                 💰 ₹{charge} wallet se deduct ho gaye
               </p>
 
               <button
-                onClick={() => {
-                  setDone(false)
-                  setValue("")
-                }}
-                className="w-full rounded-xl border border-blue-200 text-blue-600 py-2.5 text-sm hover:bg-blue-50 transition"
+                onClick={() => { setDone(false); setValue("") }}
+                className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
                 🔄 Doosra request karein
               </button>
             </div>
           ) : (
+            /* ── Form State ──────────────────────────────────────────── */
             <>
               {isLLExamPass ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
-                    Application Fee — Sabhi States: ₹150
+                    Service Charge: ₹{charge}
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="mb-4 text-sm font-bold text-slate-800">LL Exam — Application Details</h4>
@@ -274,17 +213,26 @@ export function ServiceModal({ active, onClose, onSubmit }: ServiceModalProps) {
                 </>
               )}
 
+              {/* Charge Row */}
               <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
                 <span className="text-sm font-medium text-slate-600">Service Charge</span>
-                <span className="font-extrabold text-blue-700">₹{charge}</span>
+                <span className="font-extrabold text-blue-700">
+                  {charge > 0 ? `₹${charge}` : <span className="text-slate-400 text-xs">Rate load ho raha hai...</span>}
+                </span>
               </div>
 
               <button
                 onClick={handleProceed}
-                disabled={loading}
+                disabled={loading || charge === 0}
                 className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
               >
-                {loading ? "Processing..." : isLLExamPass ? `Application Submit Karein (₹${charge})` : "Proceed →"}
+                {loading
+                  ? "Processing..."
+                  : charge === 0
+                  ? "Rate load ho raha hai..."
+                  : isLLExamPass
+                  ? `Application Submit Karein (₹${charge})`
+                  : `Proceed → (₹${charge})`}
               </button>
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
