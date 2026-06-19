@@ -58,6 +58,18 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "PUC Services": "/images/puc-logo.jpg",
 }
 
+// PUC ke ye option dashboard par service card ki tarah nahi dikhenge.
+// Ye sirf Apply modal ke Vehicle Type dropdown me dikhenge.
+const PUC_OUTSIDE_OPTIONS = ["Bike (2 Wheeler)", "Car (4 Wheeler)", "Commercial / 3 Wheeler"]
+
+function getCategoryIcon(category: string) {
+  if (category === "PUC Services") return "🚗"
+  if (category === "MCD Services") return "🏛️"
+  if (category === "Voter Services") return "🗳️"
+  if (category === "Learning Exam") return "📌"
+  return "📦"
+}
+
 const NAV: NavItem[] = [
   { key: "services", label: "All Services", icon: LayoutDashboard },
   { key: "addbalance", label: "Add Balance", icon: Wallet },
@@ -327,11 +339,13 @@ export function RetailerDashboard({
     loadServices()
   }, [])
 
-  const filteredServices = dbServices.filter(
-    (s) =>
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.category.toLowerCase().includes(searchQuery.toLowerCase()),
-  )
+  const filteredServices = dbServices
+    .filter((s) => !(s.category === "PUC Services" && PUC_OUTSIDE_OPTIONS.includes(s.name)))
+    .filter(
+      (s) =>
+        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.category.toLowerCase().includes(searchQuery.toLowerCase()),
+    )
 
   const grouped = filteredServices.reduce<{ category: string; services: DbService[] }[]>((acc, svc) => {
     const existing = acc.find((g) => g.category === svc.category)
@@ -536,8 +550,8 @@ export function RetailerDashboard({
             <div className="space-y-6">
               {grouped.map((group) => (
                 <div key={group.category}>
-                  <div className="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-800">
-                    <span>{group.category === "PUC Services" ? "🚗" : group.category === "Voter Services" ? "🗳️" : "📌"}</span>
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-lg font-extrabold text-slate-950 shadow-sm">
+                    <span>{getCategoryIcon(group.category)}</span>
                     <span>{group.category} • {group.services.length}</span>
                   </div>
 
@@ -560,7 +574,7 @@ export function RetailerDashboard({
                             />
                           </div>
 
-                          <div className="mb-1 text-sm font-extrabold text-white">{svc.name}</div>
+                          <div className="mb-1 text-sm font-extrabold text-white drop-shadow-sm">{svc.name}</div>
                           <div className="mb-4 text-sm font-extrabold text-cyan-400">₹{svc.rate}</div>
 
                           <div className="grid w-full grid-cols-2 gap-2">
