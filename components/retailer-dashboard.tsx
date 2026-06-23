@@ -51,11 +51,15 @@ type ComplaintRow = {
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
-const CATEGORY_IMAGES: Record<string, string> = {
-  "Voter Services": "/images/voter-services.jpg",
-  "Learning Exam": "/images/learning-exam.jpg",
-  "MCD Services": "/images/mcd-birth.jpg",
-  "PUC Services": "/images/puc-logo.jpg",
+// ✅ FIXED: Category ke bajaye Service name se image milegi
+const SERVICE_IMAGES: Record<string, string> = {
+  "Aadhaar To PAN Find": "/images/aadhaar-pan.jpg",
+  "Learning Licence PDF": "/images/ll-pdf.jpg",
+  "Voter PDF Original": "/images/voter-services.jpg",
+  "Voter Mobile Link": "/images/voter-services.jpg",
+  "Delhi MCD": "/images/mcd-birth.jpg",
+  "Delhi MCD Birth": "/images/mcd-birth.jpg",
+  "PUC Certificate": "/images/puc-logo.jpg",
 }
 
 // PUC ke ye option dashboard par service card ki tarah nahi dikhenge.
@@ -554,8 +558,9 @@ export function RetailerDashboard({
                     </div>
 
                     <div className="mb-3 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
+                      {/* ✅ FIXED: svc.name se image lookup hogi, svc.category se nahi */}
                       <img
-                        src={CATEGORY_IMAGES[svc.category] || "/images/voter-services.jpg"}
+                        src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
                         alt={svc.name}
                         className="h-full w-full object-contain"
                       />
