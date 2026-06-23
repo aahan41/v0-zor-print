@@ -75,6 +75,12 @@ const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLe
     placeholder: "ENTER NAME",
     maxLength: 100,
   },
+  // ✅ FIXED: Aadhaar To PAN Find ka apna field
+  "Aadhaar To PAN Find": {
+    label: "Aadhaar Number",
+    placeholder: "ENTER 12 DIGIT AADHAAR NUMBER",
+    maxLength: 12,
+  },
 }
 
 const DEFAULT_FIELD = {
