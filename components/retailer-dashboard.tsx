@@ -53,8 +53,8 @@ const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
 // ✅ FIXED: Category ke bajaye Service name se image milegi
 const SERVICE_IMAGES: Record<string, string> = {
-  "Aadhaar To PAN Find": "/images/aadhaar-pan.jpg",
-  "Learning Licence PDF": "/images/ll-pdf.jpg",
+  "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
+  "Learning Licence PDF": "/images/Learning Licence PDF.jpg",
   "Voter PDF Original": "/images/voter-services.jpg",
   "Voter Mobile Link": "/images/voter-services.jpg",
   "Delhi MCD": "/images/mcd-birth.jpg",
