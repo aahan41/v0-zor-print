@@ -51,19 +51,17 @@ type ComplaintRow = {
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
-// ✅ FIXED: Category ke bajaye Service name se image milegi
+// ✅ FIXED: "Voter Mobile OTP Service" name correct kiya
 const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
   "Learning Licence PDF": "/images/Learning Licence PDF.jpg",
   "Voter PDF Original": "/images/voter-services.jpg",
-  "Voter Mobile Link": "/images/voter-services.jpg",
+  "Voter Mobile OTP Service": "/images/voter-services.jpg",
   "Delhi MCD": "/images/mcd-birth.jpg",
   "Delhi MCD Birth": "/images/mcd-birth.jpg",
   "PUC Certificate": "/images/puc-logo.jpg",
 }
 
-// PUC ke ye option dashboard par service card ki tarah nahi dikhenge.
-// Ye sirf Apply modal ke Vehicle Type dropdown me dikhenge.
 const PUC_OUTSIDE_OPTIONS = ["Bike (2 Wheeler)", "Car (4 Wheeler)", "Commercial / 3 Wheeler"]
 
 function getCategoryIcon(category: string) {
@@ -558,7 +556,6 @@ export function RetailerDashboard({
                     </div>
 
                     <div className="mb-3 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
-                      {/* ✅ FIXED: svc.name se image lookup hogi, svc.category se nahi */}
                       <img
                         src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
                         alt={svc.name}
