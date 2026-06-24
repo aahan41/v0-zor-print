@@ -50,9 +50,9 @@ const PUC_VEHICLE_FEES: Record<string, number> = {
 const FUEL_TYPES = ["Petrol", "Diesel", "CNG", "Electric"]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
-  "Voter Mobile Link": {
-    label: "EPIC Number",
-    placeholder: "ENTER EPIC NUMBER",
+  "Voter Mobile OTP Service": {
+    label: "Voter Number (EPIC)",
+    placeholder: "ENTER VOTER NUMBER",
     maxLength: 12,
   },
   "Voter PDF Original": {
@@ -75,7 +75,6 @@ const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLe
     placeholder: "ENTER NAME",
     maxLength: 100,
   },
-  // ✅ FIXED: Aadhaar To PAN Find ka apna field
   "Aadhaar To PAN Find": {
     label: "Aadhaar Number",
     placeholder: "ENTER 12 DIGIT AADHAAR NUMBER",
@@ -94,6 +93,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [dob, setDob] = useState("")
   const [password, setPassword] = useState("")
   const [mobile, setMobile] = useState("")
+  const [aadhaarNumber, setAadhaarNumber] = useState("")
+  const [aadhaarName, setAadhaarName] = useState("")
   const [stateName, setStateName] = useState("")
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
@@ -107,7 +108,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [registrationDate, setRegistrationDate] = useState("")
   const [sameIssueDate, setSameIssueDate] = useState(false)
 
-  // PUC Apply fields
   const [vehicleType, setVehicleType] = useState("")
   const [fuelType, setFuelType] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
@@ -122,6 +122,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setDob("")
       setPassword("")
       setMobile("")
+      setAadhaarNumber("")
+      setAadhaarName("")
       setStateName("")
       setGender("")
       setPlaceOfBirth("")
@@ -153,6 +155,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   if (!active) return null
 
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
+  const isVoterMobileOtp = active.service === "Voter Mobile OTP Service"
   const isLLExamPass = active.service === "LL Exam Pass"
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
@@ -163,6 +166,35 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   }
 
   async function handleProceed() {
+    if (isVoterMobileOtp) {
+      if (!value.trim() || mobile.length !== 10 || aadhaarNumber.length !== 12 || !aadhaarName.trim()) {
+        alert("Voter Mobile OTP Service ke sabhi fields bharo")
+        return
+      }
+
+      const details = [
+        `Service: Voter Mobile OTP Service`,
+        `Voter Number (EPIC): ${value}`,
+        `Mobile Number: ${mobile}`,
+        `Aadhaar Number: ${aadhaarNumber}`,
+        `Aadhaar Name: ${aadhaarName}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+        mobile,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
     if (isPucApply) {
       if (!vehicleType || !fuelType || !vehicleNumber.trim() || mobile.length !== 10 || !vehiclePhoto) {
         alert("PUC form ke sabhi required (*) fields bharo")
@@ -345,6 +377,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 onClick={() => {
                   setDone(false)
                   setValue("")
+                  setMobile("")
+                  setAadhaarNumber("")
+                  setAadhaarName("")
                 }}
                 className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
@@ -552,6 +587,33 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     </div>
                   </div>
                 </div>
+              ) : isVoterMobileOtp ? (
+                <div className="space-y-4">
+                  <TextInput label="Voter Number (EPIC)" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
+
+                  <TextInput
+                    label="Mobile Number"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="ENTER MOBILE NUMBER"
+                    type="tel"
+                  />
+
+                  <TextInput
+                    label="Aadhaar Number"
+                    value={aadhaarNumber}
+                    onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                    placeholder="ENTER AADHAAR NUMBER"
+                    type="tel"
+                  />
+
+                  <TextInput
+                    label="Aadhaar Name"
+                    value={aadhaarName}
+                    onChange={(e) => setAadhaarName(e.target.value.toUpperCase())}
+                    placeholder="ENTER AADHAAR NAME"
+                  />
+                </div>
               ) : (
                 <>
                   <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
@@ -601,7 +663,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                         ? `Submit MCD Birth Request (₹${charge})`
                         : isLLExamPass
                           ? `Application Submit Karein (₹${charge})`
-                          : `Proceed → (₹${charge})`}
+                          : isVoterMobileOtp
+                            ? `Submit Request (₹${charge})`
+                            : `Proceed → (₹${charge})`}
               </button>
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
