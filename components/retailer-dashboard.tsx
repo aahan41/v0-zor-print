@@ -51,15 +51,15 @@ type ComplaintRow = {
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
-// ✅ FIXED: "Voter Mobile OTP Service" name correct kiya
+// ✅ ALL 7 SERVICES - Supabase se confirm kiye hue exact names
 const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
   "Learning Licence PDF": "/images/Learning Licence PDF.jpg",
-  "Voter PDF Original": "/images/voter-services.jpg",
-  "Voter Mobile OTP Service": "/images/voter-services.jpg",
+  "LL Exam Pass": "/images/learning-exam.jpg",
   "Delhi MCD": "/images/mcd-birth.jpg",
-  "Delhi MCD Birth": "/images/mcd-birth.jpg",
   "PUC Certificate": "/images/puc-logo.jpg",
+  "Voter PDF Original": "/images/voter-logo.jpg",
+  "Voter Mobile OTP Service": "/images/voter-services.jpg",
 }
 
 const PUC_OUTSIDE_OPTIONS = ["Bike (2 Wheeler)", "Car (4 Wheeler)", "Commercial / 3 Wheeler"]
@@ -69,6 +69,7 @@ function getCategoryIcon(category: string) {
   if (category === "MCD Services") return "🏛️"
   if (category === "Voter Services") return "🗳️"
   if (category === "Learning Exam") return "📌"
+  if (category === "Aadhaar To PAN Find") return "🪪"
   return "📦"
 }
 
