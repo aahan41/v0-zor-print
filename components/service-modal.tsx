@@ -156,6 +156,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isVoterMobileOtp = active.service === "Voter Mobile OTP Service"
+  const isVoterPdfOriginal = active.service === "Voter PDF Original"
   const isLLExamPass = active.service === "LL Exam Pass"
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
@@ -294,6 +295,33 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       return
     }
 
+    if (isVoterPdfOriginal) {
+      if (!value.trim() || !stateName) {
+        alert("EPIC Number aur State dono bharo")
+        return
+      }
+
+      const details = [
+        `Service: Voter PDF Original`,
+        `EPIC Number: ${value}`,
+        `State: ${stateName}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+        stateName,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
     if (isLLExamPass) {
       if (!value || !dob || !password || mobile.length !== 10 || !stateName) {
         alert("Please fill all required fields")
@@ -380,6 +408,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setMobile("")
                   setAadhaarNumber("")
                   setAadhaarName("")
+                  setStateName("")
                 }}
                 className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
@@ -628,6 +657,26 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     placeholder={field.placeholder}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                   />
+
+                  {isVoterPdfOriginal && (
+                    <div className="mt-4">
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                        State
+                      </label>
+                      <select
+                        value={stateName}
+                        onChange={(e) => setStateName(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                      >
+                        <option value="">-- State Select Karein --</option>
+                        {INDIAN_STATES.map((state) => (
+                          <option key={state} value={state}>
+                            {state}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </>
               )}
 
