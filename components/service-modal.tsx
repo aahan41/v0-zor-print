@@ -49,6 +49,19 @@ const PUC_VEHICLE_FEES: Record<string, number> = {
 
 const FUEL_TYPES = ["Petrol", "Diesel", "CNG", "Electric"]
 
+const AADHAAR_RELATIONS = ["C/O", "S/O", "D/O", "W/O"]
+
+const AADHAAR_DOCUMENT_TYPES = [
+  "Aadhaar Card",
+  "Voter ID",
+  "PAN Card",
+  "Driving Licence",
+  "Passport",
+  "Ration Card",
+  "Bank Passbook",
+  "Other Address Proof",
+]
+
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
   "Voter Mobile OTP Service": {
     label: "Voter Number (EPIC)",
@@ -78,6 +91,11 @@ const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLe
   "Aadhaar To PAN Find": {
     label: "Aadhaar Number",
     placeholder: "ENTER 12 DIGIT AADHAAR NUMBER",
+    maxLength: 12,
+  },
+  "Aadhaar Address Relation Update": {
+    label: "Aadhaar Number",
+    placeholder: "12-digit Aadhaar",
     maxLength: 12,
   },
 }
@@ -112,6 +130,20 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [fuelType, setFuelType] = useState("")
   const [vehicleNumber, setVehicleNumber] = useState("")
   const [vehiclePhoto, setVehiclePhoto] = useState<File | null>(null)
+
+  const [aadhaarLinkedMobile, setAadhaarLinkedMobile] = useState("")
+  const [relationType, setRelationType] = useState("")
+  const [relationNameEnglish, setRelationNameEnglish] = useState("")
+  const [relationNameLocal, setRelationNameLocal] = useState("")
+  const [wardHouseNo, setWardHouseNo] = useState("")
+  const [villageArea, setVillageArea] = useState("")
+  const [postOffice, setPostOffice] = useState("")
+  const [district, setDistrict] = useState("")
+  const [aadhaarState, setAadhaarState] = useState("")
+  const [pincode, setPincode] = useState("")
+  const [documentType, setDocumentType] = useState("")
+  const [relationDocument, setRelationDocument] = useState<File | null>(null)
+
   const [uploading, setUploading] = useState(false)
 
   const charge = serviceRate ?? 0
@@ -137,6 +169,18 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setFuelType("")
       setVehicleNumber("")
       setVehiclePhoto(null)
+      setAadhaarLinkedMobile("")
+      setRelationType("")
+      setRelationNameEnglish("")
+      setRelationNameLocal("")
+      setWardHouseNo("")
+      setVillageArea("")
+      setPostOffice("")
+      setDistrict("")
+      setAadhaarState("")
+      setPincode("")
+      setDocumentType("")
+      setRelationDocument(null)
       setUploading(false)
       setLoading(false)
       setDone(false)
@@ -160,6 +204,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const isLLExamPass = active.service === "LL Exam Pass"
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
+  const isAadhaarRelationUpdate = active.service === "Aadhaar Address Relation Update"
   const pucCharge = PUC_VEHICLE_FEES[vehicleType] ?? 0
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -167,6 +212,86 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   }
 
   async function handleProceed() {
+    if (isAadhaarRelationUpdate) {
+      if (
+        aadhaarNumber.length !== 12 ||
+        aadhaarLinkedMobile.length !== 10 ||
+        !relationType ||
+        !relationNameEnglish.trim() ||
+        !relationNameLocal.trim() ||
+        !villageArea.trim() ||
+        !postOffice.trim() ||
+        !district.trim() ||
+        !aadhaarState.trim() ||
+        pincode.length !== 6 ||
+        !documentType ||
+        !relationDocument
+      ) {
+        alert("Aadhaar Relation Update ke sabhi required (*) fields bharo")
+        return
+      }
+
+      if (relationDocument.size > 2 * 1024 * 1024) {
+        alert("Document 2MB se kam hona chahiye")
+        return
+      }
+
+      setLoading(true)
+      setUploading(true)
+
+      let fileUrl = ""
+      const fileName = relationDocument.name
+
+      try {
+        const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
+        const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
+        const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, relationDocument)
+
+        if (uploadError) throw uploadError
+
+        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+        fileUrl = urlData.publicUrl
+      } catch (err) {
+        setUploading(false)
+        setLoading(false)
+        alert("Document upload fail hua. Dobara try karein.")
+        return
+      }
+
+      setUploading(false)
+
+      const details = [
+        `Service: Aadhaar Address Relation Update`,
+        `Aadhaar Number: ${aadhaarNumber}`,
+        `Aadhaar Linked Mobile: ${aadhaarLinkedMobile}`,
+        `Relation: ${relationType}`,
+        `Relation Name English: ${relationNameEnglish.toUpperCase()}`,
+        `Relation Name Local: ${relationNameLocal}`,
+        `Ward / House No: ${wardHouseNo || "-"}`,
+        `Village / Area: ${villageArea.toUpperCase()}`,
+        `Post: ${postOffice.toUpperCase()}`,
+        `District: ${district.toUpperCase()}`,
+        `State: ${aadhaarState.toUpperCase()}`,
+        `Pincode: ${pincode}`,
+        `Document Type: ${documentType}`,
+      ].join("\n")
+
+      onSubmit(charge, {
+        details,
+        mobile: aadhaarLinkedMobile,
+        stateName: aadhaarState,
+        userFileName: fileName,
+        userFileUrl: fileUrl,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
     if (isVoterMobileOtp) {
       if (!value.trim() || mobile.length !== 10 || aadhaarNumber.length !== 12 || !aadhaarName.trim()) {
         alert("Voter Mobile OTP Service ke sabhi fields bharo")
@@ -372,7 +497,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{active.category}</p>
               <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
-                {isDelhiMCDBirth ? "Delhi MCD Birth Certificate Form" : isPucApply ? "PUC Certificate Apply" : active.service}
+                {isDelhiMCDBirth
+                  ? "Delhi MCD Birth Certificate Form"
+                  : isPucApply
+                    ? "PUC Certificate Apply"
+                    : isAadhaarRelationUpdate
+                      ? "Aadhaar Address Relation Update"
+                      : active.service}
               </h3>
             </div>
           </div>
@@ -409,6 +540,18 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setAadhaarNumber("")
                   setAadhaarName("")
                   setStateName("")
+                  setAadhaarLinkedMobile("")
+                  setRelationType("")
+                  setRelationNameEnglish("")
+                  setRelationNameLocal("")
+                  setWardHouseNo("")
+                  setVillageArea("")
+                  setPostOffice("")
+                  setDistrict("")
+                  setAadhaarState("")
+                  setPincode("")
+                  setDocumentType("")
+                  setRelationDocument(null)
                 }}
                 className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
@@ -417,7 +560,127 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             </div>
           ) : (
             <>
-              {isPucApply ? (
+              {isAadhaarRelationUpdate ? (
+                <div className="space-y-4 rounded-2xl border border-cyan-500/20 bg-[#10243a] p-4 text-white shadow-xl">
+                  <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-cyan-100">
+                    <p className="font-extrabold text-white">🛡️ Ye service OTP se hoti hai</p>
+                    <p className="mt-1 text-xs leading-relaxed text-cyan-100/80">
+                      OTP aapke Aadhaar-linked mobile par jayega. Apply karne ke baad hamari team 24 ghante ke andar WhatsApp par OTP ke liye contact karegi.
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-cyan-500/20 bg-[#132b45] p-4 shadow-sm">
+                    <h4 className="mb-4 text-base font-extrabold text-white">Application Details</h4>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <DarkTextInput
+                        label="Aadhaar Number *"
+                        value={aadhaarNumber}
+                        onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                        placeholder="12-digit Aadhaar"
+                        type="tel"
+                      />
+
+                      <DarkTextInput
+                        label="Aadhaar Linked Mobile *"
+                        value={aadhaarLinkedMobile}
+                        onChange={(e) => setAadhaarLinkedMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                        placeholder="OTP isi par aayega"
+                        type="tel"
+                      />
+
+                      <DarkSelect label="Relation *" value={relationType} onChange={(e) => setRelationType(e.target.value)}>
+                        <option value="">Select</option>
+                        {AADHAAR_RELATIONS.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </DarkSelect>
+
+                      <DarkTextInput
+                        label="Relation Name — English *"
+                        value={relationNameEnglish}
+                        onChange={(e) => setRelationNameEnglish(e.target.value.toUpperCase())}
+                        placeholder="E.G. RAM KUMAR"
+                      />
+
+                      <DarkTextInput
+                        label="Relation Name — Local (हिंदी / स्थानीय) *"
+                        value={relationNameLocal}
+                        onChange={(e) => setRelationNameLocal(e.target.value)}
+                        placeholder="जैसे — राम कुमार"
+                      />
+
+                      <DarkTextInput
+                        label="Ward / House No. (Optional)"
+                        value={wardHouseNo}
+                        onChange={(e) => setWardHouseNo(e.target.value.toUpperCase())}
+                        placeholder="WARD / HOUSE NUMBER"
+                      />
+
+                      <DarkTextInput
+                        label="Village / Area *"
+                        value={villageArea}
+                        onChange={(e) => setVillageArea(e.target.value.toUpperCase())}
+                        placeholder="VILLAGE / MOHALLA"
+                      />
+
+                      <DarkTextInput
+                        label="Post *"
+                        value={postOffice}
+                        onChange={(e) => setPostOffice(e.target.value.toUpperCase())}
+                        placeholder="POST OFFICE"
+                      />
+
+                      <DarkTextInput
+                        label="District *"
+                        value={district}
+                        onChange={(e) => setDistrict(e.target.value.toUpperCase())}
+                        placeholder="DISTRICT"
+                      />
+
+                      <DarkTextInput
+                        label="State *"
+                        value={aadhaarState}
+                        onChange={(e) => setAadhaarState(e.target.value.toUpperCase())}
+                        placeholder="STATE"
+                      />
+
+                      <DarkTextInput
+                        label="Pincode *"
+                        value={pincode}
+                        onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="6-digit pincode"
+                        type="tel"
+                      />
+
+                      <DarkSelect label="Document Type *" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
+                        <option value="">Select Document</option>
+                        {AADHAAR_DOCUMENT_TYPES.map((doc) => (
+                          <option key={doc} value={doc}>
+                            {doc}
+                          </option>
+                        ))}
+                      </DarkSelect>
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Upload Document *</label>
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          onChange={(e) => setRelationDocument(e.target.files?.[0] ?? null)}
+                          className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-2.5 text-sm text-cyan-50 outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-800 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs font-semibold leading-relaxed text-amber-100">
+                      ⚠️ Relation Name aur Address wahi bharein jo upload kiye document me hai. Galat hone par reject hone pe refund nahi milega. Document clear ho aur 2MB se kam ho.
+                    </div>
+                  </div>
+                </div>
+              ) : isPucApply ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <h4 className="mb-4 text-sm font-bold text-slate-800">🚗 PUC Certificate Apply</h4>
@@ -700,7 +963,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               >
                 {loading
                   ? uploading
-                    ? "Photo upload ho rahi hai..."
+                    ? isAadhaarRelationUpdate
+                      ? "Document upload ho raha hai..."
+                      : "Photo upload ho rahi hai..."
                     : "Processing..."
                   : isPucApply
                     ? pucCharge === 0
@@ -714,7 +979,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                           ? `Application Submit Karein (₹${charge})`
                           : isVoterMobileOtp
                             ? `Submit Request (₹${charge})`
-                            : `Proceed → (₹${charge})`}
+                            : isAadhaarRelationUpdate
+                              ? `Apply Now — ₹${charge}`
+                              : `Proceed → (₹${charge})`}
               </button>
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
@@ -724,6 +991,58 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+function DarkTextInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}: {
+  label: string
+  value: string
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  placeholder?: string
+  type?: string
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">{label}</label>
+      <input
+        value={value}
+        onChange={onChange}
+        type={type}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm uppercase text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
+      />
+    </div>
+  )
+}
+
+function DarkSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void
+  children: React.ReactNode
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">{label}</label>
+      <select
+        value={value}
+        onChange={onChange}
+        className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
+      >
+        {children}
+      </select>
     </div>
   )
 }
