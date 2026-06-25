@@ -2,12 +2,13 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import { ArrowLeft, ShieldCheck, Upload, Send, Loader2 } from "lucide-react"
+import { ArrowLeft, ShieldCheck, Send, Loader2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 
 const SERVICE_NAME = "Aadhaar Address Relation Update"
 const SERVICE_CATEGORY = "Aadhaar Services"
-const SERVICE_CHARGE = 300
+const WITH_DOCUMENT_CHARGE = 300
+const WITHOUT_DOCUMENT_CHARGE = 450
 
 const RELATIONS = ["C/O", "S/O", "D/O", "W/O"]
 const DOCUMENT_TYPES = [
@@ -44,8 +45,11 @@ export default function AadhaarRelationUpdatePage() {
   const [district, setDistrict] = useState("")
   const [stateName, setStateName] = useState("")
   const [pincode, setPincode] = useState("")
+  const [serviceOption, setServiceOption] = useState<"with_document" | "without_document">("with_document")
   const [documentType, setDocumentType] = useState("")
   const [documentFile, setDocumentFile] = useState<File | null>(null)
+
+  const serviceCharge = serviceOption === "with_document" ? WITH_DOCUMENT_CHARGE : WITHOUT_DOCUMENT_CHARGE
 
   useEffect(() => {
     async function loadUser() {
@@ -92,8 +96,8 @@ export default function AadhaarRelationUpdatePage() {
       return
     }
 
-    if (Number(user.balance ?? 0) < SERVICE_CHARGE) {
-      alert(`Wallet balance kam hai. Service charge ₹${SERVICE_CHARGE} hai. Pehle Add Balance karein.`)
+    if (Number(user.balance ?? 0) < serviceCharge) {
+      alert(`Wallet balance kam hai. Service charge ₹${serviceCharge} hai. Pehle Add Balance karein.`)
       window.location.href = "/dashboard"
       return
     }
@@ -109,14 +113,13 @@ export default function AadhaarRelationUpdatePage() {
       !district.trim() ||
       !stateName.trim() ||
       pincode.length !== 6 ||
-      !documentType ||
-      !documentFile
+      (serviceOption === "with_document" && (!documentType || !documentFile))
     ) {
       alert("Sabhi required fields sahi se bharo.")
       return
     }
 
-    if (documentFile.size > 2 * 1024 * 1024) {
+    if (serviceOption === "with_document" && documentFile && documentFile.size > 2 * 1024 * 1024) {
       alert("Document 2MB se kam hona chahiye.")
       return
     }
@@ -124,7 +127,7 @@ export default function AadhaarRelationUpdatePage() {
     setSubmitting(true)
 
     try {
-      const newBalance = Math.max(0, Number(user.balance ?? 0) - SERVICE_CHARGE)
+      const newBalance = Math.max(0, Number(user.balance ?? 0) - serviceCharge)
 
       const { error: balanceError } = await supabase
         .from("users")
@@ -134,20 +137,25 @@ export default function AadhaarRelationUpdatePage() {
       if (balanceError) throw balanceError
 
       let fileUrl = ""
-      const safeFileName = documentFile.name.replace(/\s+/g, "-")
-      const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
+      let uploadedFileName: string | null = null
 
-      const { error: uploadError } = await supabase.storage
-        .from("service-uploads")
-        .upload(filePath, documentFile)
+      if (serviceOption === "with_document" && documentFile) {
+        uploadedFileName = documentFile.name
+        const safeFileName = documentFile.name.replace(/\s+/g, "-")
+        const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
 
-      if (uploadError) {
-        await supabase.from("users").update({ balance: user.balance }).eq("id", user.id)
-        throw uploadError
+        const { error: uploadError } = await supabase.storage
+          .from("service-uploads")
+          .upload(filePath, documentFile)
+
+        if (uploadError) {
+          await supabase.from("users").update({ balance: user.balance }).eq("id", user.id)
+          throw uploadError
+        }
+
+        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+        fileUrl = urlData.publicUrl
       }
-
-      const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
-      fileUrl = urlData.publicUrl
 
       const details = [
         `Service: ${SERVICE_NAME}`,
@@ -162,7 +170,8 @@ export default function AadhaarRelationUpdatePage() {
         `District: ${district}`,
         `State: ${stateName}`,
         `Pincode: ${pincode}`,
-        `Document Type: ${documentType}`,
+        `Service Option: ${serviceOption === "with_document" ? "With Document" : "Without Document"}`,
+        `Document Type: ${serviceOption === "with_document" ? documentType : "Not Required"}`,
         `Note: OTP Aadhaar linked mobile par jayega.`,
       ].join("\n")
 
@@ -171,10 +180,10 @@ export default function AadhaarRelationUpdatePage() {
         service: SERVICE_NAME,
         category: SERVICE_CATEGORY,
         details,
-        amount: SERVICE_CHARGE,
+        amount: serviceCharge,
         status: "Pending",
-        user_file_name: documentFile.name,
-        user_file_url: fileUrl,
+        user_file_name: uploadedFileName,
+        user_file_url: fileUrl || null,
       })
 
       if (requestError) {
@@ -182,7 +191,7 @@ export default function AadhaarRelationUpdatePage() {
         throw requestError
       }
 
-      alert("Request submit ho gayi. ₹300 wallet se deduct ho gaya.")
+      alert(`Request submit ho gayi. ₹${serviceCharge} wallet se deduct ho gaya.`)
       window.location.href = "/dashboard"
     } catch (err: any) {
       alert(err?.message || "Request submit nahi hui. Dobara try karein.")
@@ -231,6 +240,45 @@ export default function AadhaarRelationUpdatePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <label className="mb-2 block text-xs font-bold uppercase text-slate-500">Service Option *</label>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServiceOption("with_document")
+                  }}
+                  className={`rounded-2xl border p-4 text-left transition ${
+                    serviceOption === "with_document"
+                      ? "border-blue-500 bg-blue-50 ring-4 ring-blue-500/10"
+                      : "border-slate-200 bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-sm font-extrabold text-slate-900">With Document</p>
+                  <p className="mt-1 text-xs text-slate-500">Document upload required</p>
+                  <p className="mt-2 text-lg font-extrabold text-blue-700">₹300</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServiceOption("without_document")
+                    setDocumentType("")
+                    setDocumentFile(null)
+                  }}
+                  className={`rounded-2xl border p-4 text-left transition ${
+                    serviceOption === "without_document"
+                      ? "border-blue-500 bg-blue-50 ring-4 ring-blue-500/10"
+                      : "border-slate-200 bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-sm font-extrabold text-slate-900">Without Document</p>
+                  <p className="mt-1 text-xs text-slate-500">Document upload not required</p>
+                  <p className="mt-2 text-lg font-extrabold text-blue-700">₹450</p>
+                </button>
+              </div>
+            </div>
+
             <TextInput
               label="Aadhaar Number *"
               value={aadhaarNumber}
@@ -313,38 +361,42 @@ export default function AadhaarRelationUpdatePage() {
               inputMode="numeric"
             />
 
-            <SelectInput label="Document Type *" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
-              <option value="">Select Document</option>
-              {DOCUMENT_TYPES.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </SelectInput>
+            {serviceOption === "with_document" && (
+              <>
+                <SelectInput label="Document Type *" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
+                  <option value="">Select Document</option>
+                  {DOCUMENT_TYPES.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </SelectInput>
 
-            <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Upload Document *</label>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
-                  className="w-full text-sm text-slate-700"
-                />
-                <p className="mt-2 text-xs text-slate-500">Document clear ho aur 2MB se kam ho. JPG, PNG ya PDF allowed.</p>
-              </div>
-            </div>
+                <div className="md:col-span-2">
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Upload Document *</label>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
+                      className="w-full text-sm text-slate-700"
+                    />
+                    <p className="mt-2 text-xs text-slate-500">Document clear ho aur 2MB se kam ho. JPG, PNG ya PDF allowed.</p>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="mx-5 mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
             ⚠️ Relation Name aur Address wahi bharein jo upload kiye document me hai — galat hone par reject hone pe refund
-            NAHI milega. Submit karte hi ₹300 deduct hoga.
+            NAHI milega. With Document par ₹300 aur Without Document par ₹450 deduct hoga.
           </div>
 
           <div className="border-t border-slate-100 bg-slate-50 p-5">
             <div className="mb-4 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
               <span className="text-sm font-bold text-slate-700">Service Charge</span>
-              <span className="text-lg font-extrabold text-blue-700">₹300</span>
+              <span className="text-lg font-extrabold text-blue-700">₹{serviceCharge}</span>
             </div>
 
             <button
@@ -353,7 +405,7 @@ export default function AadhaarRelationUpdatePage() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-95 disabled:opacity-60"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {submitting ? "Submitting..." : "Apply Now — ₹300"}
+              {submitting ? "Submitting..." : `Apply Now — ₹${serviceCharge}`}
             </button>
 
             <p className="mt-3 text-center text-xs text-slate-500">
