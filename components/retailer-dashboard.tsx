@@ -582,7 +582,14 @@ export function RetailerDashboard({
 
                     <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-4">
                       <button
-                        onClick={() => setActive({ service: svc.name, category: svc.category })}
+                        onClick={() => {
+                          if (svc.name === "Aadhaar Address Relation Update") {
+                            window.location.href = "/dashboard/aadhaar-relation-update"
+                            return
+                          }
+
+                          setActive({ service: svc.name, category: svc.category })
+                        }}
                         className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-extrabold text-white hover:bg-cyan-400"
                       >
                         Apply
