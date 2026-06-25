@@ -54,6 +54,7 @@ const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 // ✅ ALL 7 SERVICES - Supabase se confirm kiye hue exact names
 const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
+  "Aadhaar Address Relation Update": "",
   "Learning Licence PDF": "/images/Learning Licence PDF.jpg",
   "LL Exam Pass": "/images/learning-exam.jpg",
   "Delhi MCD": "/images/mcd-birth.jpg",
@@ -69,6 +70,7 @@ function getCategoryIcon(category: string) {
   if (category === "MCD Services") return "🏛️"
   if (category === "Voter Services") return "🗳️"
   if (category === "Learning Exam") return "📌"
+  if (category === "Aadhaar Services") return "🪪"
   if (category === "Aadhaar To PAN Find") return "🪪"
   return "📦"
 }
@@ -557,11 +559,19 @@ export function RetailerDashboard({
                     </div>
 
                     <div className="mb-3 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-cyan-500/30 bg-[#172b3f] p-3">
-                      <img
-                        src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
-                        alt={svc.name}
-                        className="h-full w-full object-contain"
-                      />
+                      {svc.name === "Aadhaar Address Relation Update" ? (
+                        <div className="grid h-full w-full place-items-center rounded-full bg-white">
+                          <div className="grid h-14 w-14 place-items-center border-4 border-black bg-violet-500 text-2xl font-extrabold text-white shadow-md">
+                            ID
+                          </div>
+                        </div>
+                      ) : (
+                        <img
+                          src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
+                          alt={svc.name}
+                          className="h-full w-full object-contain"
+                        />
+                      )}
                     </div>
 
                     <div className="flex min-h-[52px] w-full items-center justify-center px-1 text-center text-sm font-extrabold leading-snug text-white drop-shadow-sm">
