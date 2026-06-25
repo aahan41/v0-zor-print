@@ -36,6 +36,8 @@ export default function AadhaarRelationUpdatePage() {
 
   const [aadhaarNumber, setAadhaarNumber] = useState("")
   const [linkedMobile, setLinkedMobile] = useState("")
+  const [applicantName, setApplicantName] = useState("")
+  const [gender, setGender] = useState("")
   const [relation, setRelation] = useState("")
   const [relationEnglish, setRelationEnglish] = useState("")
   const [relationLocal, setRelationLocal] = useState("")
@@ -105,6 +107,8 @@ export default function AadhaarRelationUpdatePage() {
     if (
       aadhaarNumber.length !== 12 ||
       linkedMobile.length !== 10 ||
+      !applicantName.trim() ||
+      !gender ||
       !relation ||
       !relationEnglish.trim() ||
       !relationLocal.trim() ||
@@ -161,6 +165,8 @@ export default function AadhaarRelationUpdatePage() {
         `Service: ${SERVICE_NAME}`,
         `Aadhaar Number: ${aadhaarNumber}`,
         `Aadhaar Linked Mobile: ${linkedMobile}`,
+        `Name: ${applicantName}`,
+        `Gender: ${gender}`,
         `Relation: ${relation}`,
         `Relation Name English: ${relationEnglish}`,
         `Relation Name Local: ${relationLocal}`,
@@ -294,6 +300,20 @@ export default function AadhaarRelationUpdatePage() {
               placeholder="OTP isi par aayega"
               inputMode="numeric"
             />
+
+            <TextInput
+              label="Name *"
+              value={applicantName}
+              onChange={(e) => setApplicantName(e.target.value.toUpperCase())}
+              placeholder="ENTER FULL NAME"
+            />
+
+            <SelectInput label="Gender *" value={gender} onChange={(e) => setGender(e.target.value)}>
+              <option value="">Select Gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </SelectInput>
 
             <SelectInput label="Relation *" value={relation} onChange={(e) => setRelation(e.target.value)}>
               <option value="">Select</option>
