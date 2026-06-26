@@ -920,25 +920,26 @@ function FormattedDetails({ details }: { details: string | null }) {
     return <span className="text-xs text-slate-400">No details</span>
   }
 
-  let cleanText = String(details)
+  const rawText = String(details)
     .replace(/\r/g, "")
     .replace(/\n+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
 
-  const fields = [
+  const fieldNames = [
     "Service",
-    "Date of Registration",
-    "Date of Issue",
-    "Address at time of Birth",
-    "Address at Birth",
-    "Permanent Address",
+    "Name",
+    "Gender",
+    "Date of Birth",
     "Place of Birth",
     "Father Name",
     "Mother Name",
-    "Date of Birth",
-    "Gender",
     "State",
+    "Permanent Address",
+    "Address at time of Birth",
+    "Address at Birth",
+    "Date of Registration",
+    "Date of Issue",
     "Mobile Number",
     "Mobile",
     "Phone",
@@ -947,45 +948,47 @@ function FormattedDetails({ details }: { details: string | null }) {
     "PIN",
     "District",
     "Registration Number",
-    "Name",
   ]
 
-  fields.forEach((field) => {
-    const escaped = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    const regex = new RegExp(`\\s+(${escaped})\\s*:`, "gi")
-    cleanText = cleanText.replace(regex, "\n$1:")
+  const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+  const matches: { label: string; value: string; index: number; end: number }[] = []
+
+  fieldNames.forEach((field) => {
+    const regex = new RegExp(`(^|\\s)(${escapeRegExp(field)})\\s*:`, "gi")
+    let match: RegExpExecArray | null
+
+    while ((match = regex.exec(rawText)) !== null) {
+      const labelStart = match.index + match[1].length
+      matches.push({
+        label: match[2],
+        value: "",
+        index: labelStart,
+        end: regex.lastIndex,
+      })
+    }
   })
 
-  if (/^Service\s*:/i.test(cleanText)) {
-    cleanText = cleanText.replace(/^Service\s*:/i, "Service:")
-  }
+  const uniqueMatches = matches
+    .sort((a, b) => {
+      if (a.index !== b.index) return a.index - b.index
+      return b.label.length - a.label.length
+    })
+    .filter((item, index, arr) => {
+      const previous = arr[index - 1]
+      return !previous || previous.index !== item.index
+    })
 
-  const lines = cleanText
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-
-  const finalLines = lines.map((line) => {
-    const colonIndex = line.indexOf(":")
-    if (colonIndex === -1) {
-      return { label: "Details", value: line }
-    }
-
-    let label = line.slice(0, colonIndex).trim()
-    let value = line.slice(colonIndex + 1).trim()
-
-    const fatherMatch = value.match(/^(.*?)\s+Father$/i)
-    if (label.toLowerCase() === "place of birth" && fatherMatch) {
-      value = fatherMatch[1].trim()
-    }
-
-    const motherMatch = value.match(/^(.*?)\s+Mother$/i)
-    if (label.toLowerCase() === "father name" && motherMatch) {
-      value = motherMatch[1].trim()
-    }
-
-    return { label, value }
-  })
+  const finalLines =
+    uniqueMatches.length > 0
+      ? uniqueMatches.map((item, index) => {
+          const next = uniqueMatches[index + 1]
+          return {
+            label: item.label,
+            value: rawText.slice(item.end, next ? next.index : rawText.length).trim(),
+          }
+        })
+      : [{ label: "Details", value: rawText }]
 
   return (
     <div className="min-w-[380px] max-w-[560px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 shadow-sm">
@@ -1005,7 +1008,6 @@ function FormattedDetails({ details }: { details: string | null }) {
     </div>
   )
 }
-
 
 function ComplaintsTable({
   complaints,
