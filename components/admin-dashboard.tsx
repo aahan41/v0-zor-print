@@ -920,59 +920,72 @@ function FormattedDetails({ details }: { details: string | null }) {
     return <span className="text-xs text-slate-400">No details</span>
   }
 
-  const fieldLabels = [
-    "Service",
-    "Name",
-    "नाम / NAME",
-    "Gender",
-    "लिंग / GENDER",
-    "Date of Birth",
-    "जन्म तिथि / DATE OF BIRTH",
-    "DOB",
-    "Place of Birth",
-    "PLACE OF BIRTH",
-    "Father Name",
-    "पिता का नाम / FATHER NAME",
-    "Mother Name",
-    "माता का नाम / MOTHER NAME",
-    "State",
-    "Permanent Address",
-    "स्थायी पता / PERMANENT ADDRESS",
-    "Address at time of Birth",
-    "जन्म के समय पता / ADDRESS AT TIME OF BIRTH",
-    "Address at Birth",
-    "Date of Registration",
-    "पंजीकरण की तिथि / DATE OF REGISTRATION",
-    "Date of Issue",
-    "Mobile",
-    "Mobile Number",
-    "Phone",
-    "PIN",
-    "Pin Code",
-    "Pincode",
-    "District",
-    "Place",
-    "Registration Number",
-  ]
-
   let cleanText = String(details)
     .replace(/\r/g, "")
     .replace(/\n+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
 
-  fieldLabels.forEach((label) => {
-    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    const regex = new RegExp(`\\s*(${escaped})\\s*:`, "gi")
+  const fields = [
+    "Service",
+    "Date of Registration",
+    "Date of Issue",
+    "Address at time of Birth",
+    "Address at Birth",
+    "Permanent Address",
+    "Place of Birth",
+    "Father Name",
+    "Mother Name",
+    "Date of Birth",
+    "Gender",
+    "State",
+    "Mobile Number",
+    "Mobile",
+    "Phone",
+    "Pin Code",
+    "Pincode",
+    "PIN",
+    "District",
+    "Registration Number",
+    "Name",
+  ]
+
+  fields.forEach((field) => {
+    const escaped = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const regex = new RegExp(`\\s+(${escaped})\\s*:`, "gi")
     cleanText = cleanText.replace(regex, "\n$1:")
   })
+
+  if (/^Service\s*:/i.test(cleanText)) {
+    cleanText = cleanText.replace(/^Service\s*:/i, "Service:")
+  }
 
   const lines = cleanText
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
 
-  const finalLines = lines.length > 0 ? lines : [details]
+  const finalLines = lines.map((line) => {
+    const colonIndex = line.indexOf(":")
+    if (colonIndex === -1) {
+      return { label: "Details", value: line }
+    }
+
+    let label = line.slice(0, colonIndex).trim()
+    let value = line.slice(colonIndex + 1).trim()
+
+    const fatherMatch = value.match(/^(.*?)\s+Father$/i)
+    if (label.toLowerCase() === "place of birth" && fatherMatch) {
+      value = fatherMatch[1].trim()
+    }
+
+    const motherMatch = value.match(/^(.*?)\s+Mother$/i)
+    if (label.toLowerCase() === "father name" && motherMatch) {
+      value = motherMatch[1].trim()
+    }
+
+    return { label, value }
+  })
 
   return (
     <div className="min-w-[380px] max-w-[560px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 shadow-sm">
@@ -982,24 +995,17 @@ function FormattedDetails({ details }: { details: string | null }) {
       </div>
 
       <div className="space-y-1.5">
-        {finalLines.map((line, index) => {
-          const colonIndex = line.indexOf(":")
-          const hasLabel = colonIndex !== -1
-
-          const label = hasLabel ? line.slice(0, colonIndex).trim() : "Details"
-          const value = hasLabel ? line.slice(colonIndex + 1).trim() : line.trim()
-
-          return (
-            <div key={`${label}-${index}`} className="grid grid-cols-[145px_1fr] gap-2 rounded-lg bg-white px-2 py-1.5 ring-1 ring-slate-100">
-              <div className="font-bold text-slate-800">{label}</div>
-              <div className="whitespace-pre-wrap break-words font-medium text-slate-700">{value || "-"}</div>
-            </div>
-          )
-        })}
+        {finalLines.map((item, index) => (
+          <div key={`${item.label}-${index}`} className="grid grid-cols-[145px_1fr] gap-2 rounded-lg bg-white px-2 py-1.5 ring-1 ring-slate-100">
+            <div className="font-bold text-slate-800">{item.label}</div>
+            <div className="whitespace-pre-wrap break-words font-medium text-slate-700">{item.value || "-"}</div>
+          </div>
+        ))}
       </div>
     </div>
   )
 }
+
 
 function ComplaintsTable({
   complaints,
