@@ -133,8 +133,6 @@ export function AdminDashboard({ userName }: { userName: string }) {
     setLoading(false)
   }
 
-  // Silent refresh for realtime updates — doesn't toggle the full-page loading state,
-  // so the bell/badge updates live without flashing "Loading..." over the screen.
   async function refreshCounts() {
     const [w, s, c] = await Promise.all([
       supabase.from("wallet_requests").select("*").order("created_at", { ascending: false }),
@@ -151,7 +149,6 @@ export function AdminDashboard({ userName }: { userName: string }) {
     loadData()
   }, [])
 
-  // Realtime: listen for changes on the tables that drive the notification bell.
   useEffect(() => {
     const channel = supabase
       .channel("admin-notifications")
@@ -511,36 +508,13 @@ export function AdminDashboard({ userName }: { userName: string }) {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Total Users" value={`${users.length}`} sub="Registered users" tone="blue" />
             <Stat label="Revenue" value={`₹${totalRevenue.toLocaleString("en-IN")}`} sub="Completed requests" tone="emerald" />
-            <Stat
-              label="Pending Wallet"
-              value={`${pendingWallet}`}
-              sub="Needs review"
-              tone="amber"
-              onClick={() => setActive("wallet")}
-            />
-            <Stat
-              label="Open Complaints"
-              value={`${openComplaints}`}
-              sub="Action required"
-              tone="rose"
-              onClick={() => setActive("complaints")}
-            />
+            <Stat label="Pending Wallet" value={`${pendingWallet}`} sub="Needs review" tone="amber" onClick={() => setActive("wallet")} />
+            <Stat label="Open Complaints" value={`${openComplaints}`} sub="Action required" tone="rose" onClick={() => setActive("complaints")} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Stat
-              label="Pending Service Requests"
-              value={`${pendingServiceRequests}`}
-              sub="Awaiting completion"
-              tone="blue"
-              onClick={() => setActive("transactions")}
-            />
-            <Stat
-              label="Total Pending Actions"
-              value={`${notificationCount}`}
-              sub="Wallet + Requests + Complaints"
-              tone="amber"
-            />
+            <Stat label="Pending Service Requests" value={`${pendingServiceRequests}`} sub="Awaiting completion" tone="blue" onClick={() => setActive("transactions")} />
+            <Stat label="Total Pending Actions" value={`${notificationCount}`} sub="Wallet + Requests + Complaints" tone="amber" />
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -622,27 +596,9 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
       <div className="border-b px-4 py-3 font-bold text-slate-800">New Service Add Karo</div>
 
       <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Service Name (e.g. Voter PDF)"
-          className="rounded-lg border px-3 py-2 text-sm"
-        />
-
-        <input
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          placeholder="Category (e.g. Voter Services)"
-          className="rounded-lg border px-3 py-2 text-sm"
-        />
-
-        <input
-          type="number"
-          value={rate}
-          onChange={(e) => setRate(e.target.value)}
-          placeholder="Rate (₹)"
-          className="rounded-lg border px-3 py-2 text-sm"
-        />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Service Name (e.g. Voter PDF)" className="rounded-lg border px-3 py-2 text-sm" />
+        <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category (e.g. Voter Services)" className="rounded-lg border px-3 py-2 text-sm" />
+        <input type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Rate (₹)" className="rounded-lg border px-3 py-2 text-sm" />
 
         <button
           type="button"
@@ -709,27 +665,15 @@ function ServicesTable({
           {services.map((svc) => (
             <tr key={svc.id} className="text-slate-700">
               <td className="px-4 py-3">
-                {editId === svc.id ? (
-                  <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" />
-                ) : (
-                  <span className="font-medium">{svc.name}</span>
-                )}
+                {editId === svc.id ? <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" /> : <span className="font-medium">{svc.name}</span>}
               </td>
 
               <td className="px-4 py-3">
-                {editId === svc.id ? (
-                  <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" />
-                ) : (
-                  svc.category
-                )}
+                {editId === svc.id ? <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="w-full rounded border px-2 py-1 text-sm" /> : svc.category}
               </td>
 
               <td className="px-4 py-3">
-                {editId === svc.id ? (
-                  <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="w-24 rounded border px-2 py-1 text-sm" />
-                ) : (
-                  <span className="font-semibold text-blue-700">₹{svc.rate}</span>
-                )}
+                {editId === svc.id ? <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="w-24 rounded border px-2 py-1 text-sm" /> : <span className="font-semibold text-blue-700">₹{svc.rate}</span>}
               </td>
 
               <td className="px-4 py-3">
@@ -910,9 +854,22 @@ function ServiceTable({
         <tr key={r.id} className="text-slate-700 align-top">
           <td className="px-4 py-3 font-mono text-xs">{r.id.slice(0, 8)}</td>
           <td className="px-4 py-3 font-medium">{userNameById(r.user_id)}</td>
-          <td className="px-4 py-3">{r.service}</td>
-          <td className="px-4 py-3">{r.details}</td>
-          <td className="px-4 py-3">{r.user_file_url ? <a href={r.user_file_url} target="_blank" className="text-blue-600 underline">View</a> : "No file"}</td>
+          <td className="px-4 py-3 font-medium text-slate-800">{r.service || "-"}</td>
+
+          <td className="px-4 py-3">
+            <FormattedDetails details={r.details} />
+          </td>
+
+          <td className="px-4 py-3">
+            {r.user_file_url ? (
+              <a href={r.user_file_url} target="_blank" rel="noreferrer" className="text-blue-600 underline">
+                View
+              </a>
+            ) : (
+              "No file"
+            )}
+          </td>
+
           <td className="px-4 py-3">
             <label className="inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-xs font-bold text-blue-600">
               <FileUp className="h-3 w-3" /> Upload
@@ -928,14 +885,16 @@ function ServiceTable({
             </label>
 
             {r.pdf_url ? (
-              <a href={r.pdf_url} target="_blank" className="ml-2 inline-flex text-emerald-600">
+              <a href={r.pdf_url} target="_blank" rel="noreferrer" className="ml-2 inline-flex text-emerald-600">
                 <Download className="h-4 w-4" />
               </a>
             ) : null}
           </td>
+
           <td className="px-4 py-3">
             <StatusPill text={r.status || "Pending"} warn={r.status === "Pending"} ok={r.status === "Completed"} />
           </td>
+
           <td className="px-4 py-3">
             {r.status === "Pending" ? (
               <div className="flex gap-2">
@@ -953,6 +912,92 @@ function ServiceTable({
         </tr>
       ))}
     </Table>
+  )
+}
+
+function FormattedDetails({ details }: { details: string | null }) {
+  if (!details) {
+    return <span className="text-xs text-slate-400">No details</span>
+  }
+
+  const fieldLabels = [
+    "Service",
+    "Name",
+    "नाम / NAME",
+    "Gender",
+    "लिंग / GENDER",
+    "Date of Birth",
+    "जन्म तिथि / DATE OF BIRTH",
+    "DOB",
+    "Place of Birth",
+    "PLACE OF BIRTH",
+    "Father Name",
+    "पिता का नाम / FATHER NAME",
+    "Mother Name",
+    "माता का नाम / MOTHER NAME",
+    "State",
+    "Permanent Address",
+    "स्थायी पता / PERMANENT ADDRESS",
+    "Address at time of Birth",
+    "जन्म के समय पता / ADDRESS AT TIME OF BIRTH",
+    "Address at Birth",
+    "Date of Registration",
+    "पंजीकरण की तिथि / DATE OF REGISTRATION",
+    "Date of Issue",
+    "Mobile",
+    "Mobile Number",
+    "Phone",
+    "PIN",
+    "Pin Code",
+    "Pincode",
+    "District",
+    "Place",
+    "Registration Number",
+  ]
+
+  let cleanText = String(details)
+    .replace(/\r/g, "")
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+
+  fieldLabels.forEach((label) => {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const regex = new RegExp(`\\s*(${escaped})\\s*:`, "gi")
+    cleanText = cleanText.replace(regex, "\n$1:")
+  })
+
+  const lines = cleanText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  const finalLines = lines.length > 0 ? lines : [details]
+
+  return (
+    <div className="min-w-[380px] max-w-[560px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 shadow-sm">
+      <div className="mb-2 flex items-center justify-between border-b border-slate-200 pb-2">
+        <span className="font-bold text-slate-900">Customer Details</span>
+        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">FORM DATA</span>
+      </div>
+
+      <div className="space-y-1.5">
+        {finalLines.map((line, index) => {
+          const colonIndex = line.indexOf(":")
+          const hasLabel = colonIndex !== -1
+
+          const label = hasLabel ? line.slice(0, colonIndex).trim() : "Details"
+          const value = hasLabel ? line.slice(colonIndex + 1).trim() : line.trim()
+
+          return (
+            <div key={`${label}-${index}`} className="grid grid-cols-[145px_1fr] gap-2 rounded-lg bg-white px-2 py-1.5 ring-1 ring-slate-100">
+              <div className="font-bold text-slate-800">{label}</div>
+              <div className="whitespace-pre-wrap break-words font-medium text-slate-700">{value || "-"}</div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -1106,10 +1151,7 @@ function Stat({
   }
 
   return (
-    <div
-      onClick={onClick}
-      className={`rounded-2xl border bg-white p-5 shadow-sm ${onClick ? "cursor-pointer transition hover:shadow-md" : ""}`}
-    >
+    <div onClick={onClick} className={`rounded-2xl border bg-white p-5 shadow-sm ${onClick ? "cursor-pointer transition hover:shadow-md" : ""}`}>
       <div className={`mb-3 h-2 w-12 rounded-full ${tones[tone]}`} />
       <p className="text-xs font-semibold uppercase text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-extrabold text-slate-800">{value}</p>
