@@ -952,7 +952,7 @@ function FormattedDetails({ details }: { details: string | null }) {
 
   const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-  const matches: { label: string; value: string; index: number; end: number }[] = []
+  const matches: { label: string; index: number; end: number }[] = []
 
   fieldNames.forEach((field) => {
     const regex = new RegExp(`(^|\\s)(${escapeRegExp(field)})\\s*:`, "gi")
@@ -962,7 +962,6 @@ function FormattedDetails({ details }: { details: string | null }) {
       const labelStart = match.index + match[1].length
       matches.push({
         label: match[2],
-        value: "",
         index: labelStart,
         end: regex.lastIndex,
       })
@@ -979,7 +978,7 @@ function FormattedDetails({ details }: { details: string | null }) {
       return !previous || previous.index !== item.index
     })
 
-  const finalLines =
+  let finalLines =
     uniqueMatches.length > 0
       ? uniqueMatches.map((item, index) => {
           const next = uniqueMatches[index + 1]
@@ -989,6 +988,40 @@ function FormattedDetails({ details }: { details: string | null }) {
           }
         })
       : [{ label: "Details", value: rawText }]
+
+  // Fix old saved rows where parser split:
+  // Father Name: - + Name: NABAB TADAVI
+  // Mother Name: - + Name: ASHA NABAB TADAVI
+  const fixedLines: { label: string; value: string }[] = []
+
+  for (let i = 0; i < finalLines.length; i++) {
+    const current = finalLines[i]
+    const next = finalLines[i + 1]
+
+    if (
+      current.label.toLowerCase() === "father name" &&
+      (!current.value || current.value === "-") &&
+      next?.label.toLowerCase() === "name"
+    ) {
+      fixedLines.push({ label: "Father Name", value: next.value })
+      i++
+      continue
+    }
+
+    if (
+      current.label.toLowerCase() === "mother name" &&
+      (!current.value || current.value === "-") &&
+      next?.label.toLowerCase() === "name"
+    ) {
+      fixedLines.push({ label: "Mother Name", value: next.value })
+      i++
+      continue
+    }
+
+    fixedLines.push(current)
+  }
+
+  finalLines = fixedLines
 
   return (
     <div className="min-w-[380px] max-w-[560px] rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 shadow-sm">
