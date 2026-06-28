@@ -68,6 +68,16 @@ const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLe
     placeholder: "ENTER VOTER NUMBER",
     maxLength: 12,
   },
+  "Voter Mobile Link Instant": {
+    label: "Voter Number (EPIC)",
+    placeholder: "ENTER VOTER NUMBER",
+    maxLength: 12,
+  },
+  "Voter Full Details Find": {
+    label: "Voter Number (EPIC)",
+    placeholder: "ENTER VOTER NUMBER",
+    maxLength: 12,
+  },
   "Voter PDF Original": {
     label: "EPIC Number",
     placeholder: "ENTER EPIC NUMBER",
@@ -93,6 +103,16 @@ const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLe
     placeholder: "ENTER 12 DIGIT AADHAAR NUMBER",
     maxLength: 12,
   },
+  "Aadhaar PAN Link Status": {
+    label: "Aadhaar Number",
+    placeholder: "ENTER 12 DIGIT AADHAAR NUMBER",
+    maxLength: 12,
+  },
+  "PAN Apply By UID": {
+    label: "Applicant Name",
+    placeholder: "ENTER APPLICANT NAME",
+    maxLength: 100,
+  },
   "Aadhaar Address Relation Update": {
     label: "Aadhaar Number",
     placeholder: "12-digit Aadhaar",
@@ -111,6 +131,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [dob, setDob] = useState("")
   const [password, setPassword] = useState("")
   const [mobile, setMobile] = useState("")
+  const [panNumber, setPanNumber] = useState("")
+  const [emailId, setEmailId] = useState("")
+  const [panApplicantPhoto, setPanApplicantPhoto] = useState<File | null>(null)
   const [aadhaarNumber, setAadhaarNumber] = useState("")
   const [aadhaarName, setAadhaarName] = useState("")
   const [stateName, setStateName] = useState("")
@@ -154,6 +177,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setDob("")
       setPassword("")
       setMobile("")
+      setPanNumber("")
+      setEmailId("")
+      setPanApplicantPhoto(null)
       setAadhaarNumber("")
       setAadhaarName("")
       setStateName("")
@@ -200,6 +226,10 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isVoterMobileOtp = active.service === "Voter Mobile OTP Service"
+  const isVoterMobileLinkInstant = active.service === "Voter Mobile Link Instant"
+  const isVoterFullDetailsFind = active.service === "Voter Full Details Find"
+  const isAadhaarPanLinkStatus = active.service === "Aadhaar PAN Link Status"
+  const isPanApplyByUid = active.service === "PAN Apply By UID"
   const isVoterPdfOriginal = active.service === "Voter PDF Original"
   const isLLExamPass = active.service === "LL Exam Pass"
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
@@ -280,6 +310,140 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         details,
         mobile: aadhaarLinkedMobile,
         stateName: aadhaarState,
+        userFileName: fileName,
+        userFileUrl: fileUrl,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
+    if (isVoterMobileLinkInstant) {
+      if (!value.trim() || mobile.length !== 10) {
+        alert("Voter Mobile Link Instant ke liye EPIC Number aur 10 digit Mobile Number bharo")
+        return
+      }
+
+      const details = [
+        `Service: Voter Mobile Link Instant`,
+        `Voter Number (EPIC): ${value}`,
+        `Mobile Number: ${mobile}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+        mobile,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
+    if (isVoterFullDetailsFind) {
+      if (!value.trim()) {
+        alert("Voter Full Details Find ke liye EPIC Number bharo")
+        return
+      }
+
+      const details = [
+        `Service: Voter Full Details Find`,
+        `Voter Number (EPIC): ${value}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
+    if (isAadhaarPanLinkStatus) {
+      if (aadhaarNumber.length !== 12 || panNumber.trim().length !== 10) {
+        alert("Aadhaar PAN Link Status ke liye 12 digit Aadhaar Number aur 10 character PAN Number bharo")
+        return
+      }
+
+      const details = [
+        `Service: Aadhaar PAN Link Status`,
+        `Aadhaar Number: ${aadhaarNumber}`,
+        `PAN Number: ${panNumber.toUpperCase()}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
+    if (isPanApplyByUid) {
+      if (!value.trim() || aadhaarNumber.length !== 12 || !dob || !gender || mobile.length !== 10 || !emailId.trim() || !panApplicantPhoto) {
+        alert("PAN Apply By UID ke sabhi required (*) fields bharo")
+        return
+      }
+
+      setLoading(true)
+      setUploading(true)
+
+      let fileUrl = ""
+      const fileName = panApplicantPhoto.name
+
+      try {
+        const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
+        const filePath = `pan-apply/${Date.now()}_${safeFileName}`
+        const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, panApplicantPhoto)
+
+        if (uploadError) throw uploadError
+
+        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+        fileUrl = urlData.publicUrl
+      } catch (err) {
+        setUploading(false)
+        setLoading(false)
+        alert("Photo upload fail hua. Dobara try karein.")
+        return
+      }
+
+      setUploading(false)
+
+      const details = [
+        `Service: PAN Apply By UID`,
+        `Applicant Name: ${value.toUpperCase()}`,
+        `Aadhaar Number: ${aadhaarNumber}`,
+        `Date of Birth: ${dob}`,
+        `Gender: ${gender}`,
+        `Mobile Number: ${mobile}`,
+        `Email ID: ${emailId}`,
+      ].join("\n")
+
+      onSubmit(charge, {
+        details,
+        dob,
+        mobile,
         userFileName: fileName,
         userFileUrl: fileUrl,
       })
@@ -537,6 +701,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setDone(false)
                   setValue("")
                   setMobile("")
+                  setPanNumber("")
+                  setEmailId("")
+                  setPanApplicantPhoto(null)
                   setAadhaarNumber("")
                   setAadhaarName("")
                   setStateName("")
@@ -879,7 +1046,102 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     </div>
                   </div>
                 </div>
-              ) : isVoterMobileOtp ? (
+              ) : isVoterMobileLinkInstant ? (
+                <div className="space-y-4">
+                  <TextInput label="Voter Number (EPIC) *" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
+
+                  <TextInput
+                    label="Mobile Number *"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="ENTER 10 DIGIT MOBILE"
+                    type="tel"
+                  />
+                </div>
+              ) : isVoterFullDetailsFind ? (
+                <div className="space-y-4">
+                  <TextInput label="Voter Number (EPIC) *" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
+                </div>
+              ) : isAadhaarPanLinkStatus ? (
+                <div className="space-y-4">
+                  <TextInput
+                    label="Aadhaar Number *"
+                    value={aadhaarNumber}
+                    onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                    placeholder="ENTER 12 DIGIT AADHAAR NUMBER"
+                    type="tel"
+                  />
+
+                  <TextInput
+                    label="PAN Number *"
+                    value={panNumber}
+                    onChange={(e) => setPanNumber(e.target.value.toUpperCase().slice(0, 10))}
+                    placeholder="ENTER PAN NUMBER"
+                  />
+                </div>
+              ) : isPanApplyByUid ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <h4 className="mb-4 text-sm font-bold text-slate-800">🪪 PAN Apply By UID</h4>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <TextInput
+                      label="Applicant Name *"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value.toUpperCase())}
+                      placeholder="ENTER APPLICANT NAME"
+                    />
+
+                    <TextInput
+                      label="Aadhaar Number *"
+                      value={aadhaarNumber}
+                      onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                      placeholder="ENTER 12 DIGIT AADHAAR NUMBER"
+                      type="tel"
+                    />
+
+                    <TextInput label="Date of Birth *" value={dob} onChange={(e) => setDob(e.target.value)} type="date" />
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Gender *</label>
+                      <select
+                        value={gender}
+                        onChange={(e) => setGender(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                      >
+                        <option value="">Select Gender</option>
+                        <option value="Male">MALE</option>
+                        <option value="Female">FEMALE</option>
+                        <option value="Transgender">TRANSGENDER</option>
+                      </select>
+                    </div>
+
+                    <TextInput
+                      label="Mobile Number *"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      placeholder="ENTER 10 DIGIT MOBILE"
+                      type="tel"
+                    />
+
+                    <TextInput
+                      label="Email ID *"
+                      value={emailId}
+                      onChange={(e) => setEmailId(e.target.value)}
+                      placeholder="ENTER EMAIL ID"
+                      type="email"
+                    />
+
+                    <div className="md:col-span-2">
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Photo *</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setPanApplicantPhoto(e.target.files?.[0] ?? null)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                      />
+                    </div>
+                  </div>
+                </div>              ) : isVoterMobileOtp ? (
                 <div className="space-y-4">
                   <TextInput label="Voter Number (EPIC)" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
 
@@ -965,7 +1227,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   ? uploading
                     ? isAadhaarRelationUpdate
                       ? "Document upload ho raha hai..."
-                      : "Photo upload ho rahi hai..."
+                      : isPanApplyByUid
+                        ? "Photo upload ho rahi hai..."
+                        : "Photo upload ho rahi hai..."
                     : "Processing..."
                   : isPucApply
                     ? pucCharge === 0
