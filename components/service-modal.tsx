@@ -131,6 +131,28 @@ const DEFAULT_FIELD = {
   maxLength: 30,
 }
 
+function parseFullEid(fullEid: string) {
+  const clean = fullEid.replace(/\D/g, "").slice(0, 28)
+  const enrolmentNumber = clean.slice(0, 14)
+  const dateRaw = clean.slice(14, 22)
+  const timeRaw = clean.slice(22, 28)
+
+  const yyyy = dateRaw.slice(0, 4)
+  const mm = dateRaw.slice(4, 6)
+  const dd = dateRaw.slice(6, 8)
+
+  const hh = timeRaw.slice(0, 2)
+  const min = timeRaw.slice(2, 4)
+  const ss = timeRaw.slice(4, 6)
+
+  return {
+    clean,
+    enrolmentNumber,
+    dateFormatted: dateRaw.length === 8 ? `${dd}/${mm}/${yyyy}` : "",
+    timeFormatted: timeRaw.length === 6 ? `${hh}:${min}:${ss}` : "",
+  }
+}
+
 export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBalance }: ServiceModalProps) {
   const [value, setValue] = useState("")
   const [dob, setDob] = useState("")
@@ -171,6 +193,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [pincode, setPincode] = useState("")
   const [documentType, setDocumentType] = useState("")
   const [relationDocument, setRelationDocument] = useState<File | null>(null)
+  const [addressUpdateType, setAddressUpdateType] = useState("")
 
   // EID To Aadhaar Service States
   const [eidNumber, setEidNumber] = useState("")
@@ -219,6 +242,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setPincode("")
       setDocumentType("")
       setRelationDocument(null)
+      setAddressUpdateType("")
       
       // Clear EID states
       setEidNumber("")
@@ -287,17 +311,20 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
     // Suspend EID To Aadhaar Service Logic
     if (isSuspendEid) {
-      if (!value.trim() || eidNumber.length !== 14 || !eidDate || !eidTimeHH || !eidTimeMM || !eidTimeSS) {
-        alert("Kripya Name, 14-digit Enrolment Number, Date aur Time (HH, MM, SS) sahi se bharein.")
+      const eid = parseFullEid(eidNumber)
+
+      if (!value.trim() || eid.clean.length !== 28) {
+        alert("Kripya Name aur 28-digit Full EID Number sahi se bharein.")
         return
       }
 
       const details = [
         `Service: Suspend EID To Aadhaar Service`,
-        `Name: ${value}`,
-        `Enrolment Number: ${eidNumber}`,
-        `Date: ${eidDate}`,
-        `Time: ${eidTimeHH}:${eidTimeMM}:${eidTimeSS}`,
+        `Name: ${value.toUpperCase()}`,
+        `Full EID Number: ${eid.clean}`,
+        `Enrolment Number: ${eid.enrolmentNumber}`,
+        `Date: ${eid.dateFormatted}`,
+        `Time: ${eid.timeFormatted}`,
       ].join("\n")
 
       setLoading(true)
@@ -308,16 +335,20 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
     // EID TO AADHAAR SERVICE LOGIC
     if (isEidToAadhaar) {
-      if (eidNumber.length !== 14 || !eidDate || !eidTimeHH || !eidTimeMM || !eidTimeSS) {
-        alert("Kripya 14-digit Enrolment Number, Date aur Time (HH, MM, SS) sahi se bharein.")
+      const eid = parseFullEid(eidNumber)
+
+      if (!value.trim() || eid.clean.length !== 28) {
+        alert("Kripya Name aur 28-digit Full EID Number sahi se bharein.")
         return
       }
 
       const details = [
         `Service: EID To Aadhaar Service`,
-        `Enrolment Number: ${eidNumber}`,
-        `Date: ${eidDate}`,
-        `Time: ${eidTimeHH}:${eidTimeMM}:${eidTimeSS}`,
+        `Name: ${value.toUpperCase()}`,
+        `Full EID Number: ${eid.clean}`,
+        `Enrolment Number: ${eid.enrolmentNumber}`,
+        `Date: ${eid.dateFormatted}`,
+        `Time: ${eid.timeFormatted}`,
       ].join("\n")
 
       setLoading(true)
@@ -335,7 +366,10 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
     }
 
     if (isAadhaarRelationUpdate) {
+      const isWithDocument = addressUpdateType === "with_document"
+
       if (
+        !addressUpdateType ||
         aadhaarNumber.length !== 12 ||
         aadhaarLinkedMobile.length !== 10 ||
         !relationType ||
@@ -346,44 +380,49 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         !district.trim() ||
         !aadhaarState.trim() ||
         pincode.length !== 6 ||
-        !documentType ||
-        !relationDocument
+        (isWithDocument && (!documentType || !relationDocument))
       ) {
-        alert("Aadhaar Relation Update ke sabhi required (*) fields bharo")
-        return
-      }
-
-      if (relationDocument.size > 2 * 1024 * 1024) {
-        alert("Document 2MB se kam hona chahiye")
+        alert("Aadhaar Address Update ke sabhi required (*) fields bharo")
         return
       }
 
       setLoading(true)
-      setUploading(true)
 
       let fileUrl = ""
-      const fileName = relationDocument.name
+      let fileName = ""
 
-      try {
-        const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
-        const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
-        const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, relationDocument)
+      if (isWithDocument && relationDocument) {
+        if (relationDocument.size > 2 * 1024 * 1024) {
+          alert("Document 2MB se kam hona chahiye")
+          setLoading(false)
+          return
+        }
 
-        if (uploadError) throw uploadError
+        setUploading(true)
 
-        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
-        fileUrl = urlData.publicUrl
-      } catch (err) {
+        try {
+          fileName = relationDocument.name
+          const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
+          const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
+          const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, relationDocument)
+
+          if (uploadError) throw uploadError
+
+          const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+          fileUrl = urlData.publicUrl
+        } catch (err) {
+          setUploading(false)
+          setLoading(false)
+          alert("Document upload fail hua. Dobara try karein.")
+          return
+        }
+
         setUploading(false)
-        setLoading(false)
-        alert("Document upload fail hua. Dobara try karein.")
-        return
       }
-
-      setUploading(false)
 
       const details = [
         `Service: Aadhaar Address Relation Update`,
+        `Address Update Type: ${isWithDocument ? "With Document" : "Without Document"}`,
         `Aadhaar Number: ${aadhaarNumber}`,
         `Aadhaar Linked Mobile: ${aadhaarLinkedMobile}`,
         `Relation: ${relationType}`,
@@ -395,7 +434,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `District: ${district.toUpperCase()}`,
         `State: ${aadhaarState.toUpperCase()}`,
         `Pincode: ${pincode}`,
-        `Document Type: ${documentType}`,
+        `Document Type: ${isWithDocument ? documentType : "Without Document"}`,
       ].join("\n")
 
       onSubmit(charge, {
@@ -817,6 +856,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setPincode("")
                   setDocumentType("")
                   setRelationDocument(null)
+                  setAddressUpdateType("")
                   setEidNumber("")
                   setEidDate("")
                   setEidTimeHH("")
@@ -833,7 +873,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               {isAadhaarToPdf ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800 shadow-sm text-center">
-                    Aadhaar PDF service available. PDF data may take 24 to 48 hours.
+                    Aadhaar PDF service available. PDF data may take 24 to 72 hours.
                   </div>
                   
                   <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
@@ -860,9 +900,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : isSuspendEid ? (
                 <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 shadow-sm text-center">
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 shadow-sm text-center">
                     <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-                    <span>Your Aadhaar number has been suspended. Please visit an Aadhaar enrolment center to update your biometrics and activate the Aadhaar number.<br/>List of enrolment centers available on official website www.uidai.gov.in</span>
+                    <span>Your Aadhaar number has been suspended. Please visit an Aadhaar enrolment center to update your biometrics and activate the Aadhaar number.</span>
                   </div>
 
                   <div className="flex items-center justify-center gap-2 pt-2">
@@ -870,8 +910,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     <h2 className="text-xl font-bold text-gray-900">Suspend EID To Aadhaar Service</h2>
                   </div>
 
-                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center flex items-center justify-center gap-2">
-                    <span>⏳ डेटा प्राप्त होने में 24 घंटे से 72 घंटे तक का समय लग सकता है। कृपया धैर्य रखें और बार-बार अनुरोध न करें।</span>
+                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
+                    ⏳ डेटा प्राप्त होने में 24 घंटे से 72 घंटे तक का समय लग सकता है। कृपया धैर्य रखें और बार-बार अनुरोध न करें।
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -880,67 +920,25 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                         label="Enter Name"
                         value={value}
                         onChange={(e) => setValue(e.target.value.toUpperCase())}
-                        placeholder="Enter Name"
+                        placeholder="ENTER NAME"
                       />
 
                       <TextInput
-                        label="Enrolment Number"
+                        label="Full EID Number"
                         value={eidNumber}
-                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 14))}
-                        placeholder="14 DIGIT ENROLMENT NUMBER"
+                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 28))}
+                        placeholder="0516171330218620260215083123"
                         type="tel"
                       />
-
-                      <TextInput
-                        label="mm/dd/yyyy"
-                        value={eidDate}
-                        onChange={(e) => setEidDate(e.target.value)}
-                        type="date"
-                      />
-
-                      <div className="flex gap-3">
-                          <select
-                            value={eidTimeHH}
-                            onChange={(e) => setEidTimeHH(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">HH</option>
-                            {HOURS.map((h) => (
-                              <option key={h} value={h}>{h}</option>
-                            ))}
-                          </select>
-                          
-                          <select
-                            value={eidTimeMM}
-                            onChange={(e) => setEidTimeMM(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">MM</option>
-                            {MINUTES.map((m) => (
-                              <option key={m} value={m}>{m}</option>
-                            ))}
-                          </select>
-
-                          <select
-                            value={eidTimeSS}
-                            onChange={(e) => setEidTimeSS(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">SS</option>
-                            {SECONDS.map((s) => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
-                      </div>
                     </div>
                   </div>
                 </div>
               ) : isEidToAadhaar ? (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm text-center">
-                    ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 48 hours.
+                    ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 72 hours.
                   </div>
-                  
+
                   <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
                     ⏳ EID To Aadhaar Service का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
                   </div>
@@ -948,177 +946,176 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="grid grid-cols-1 gap-5">
                       <TextInput
-                        label="Enter 14 Digit Enrolment Number"
-                        value={eidNumber}
-                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 14))}
-                        placeholder="14 DIGIT ENROLMENT NUMBER"
-                        type="tel"
+                        label="Enter Name"
+                        value={value}
+                        onChange={(e) => setValue(e.target.value.toUpperCase())}
+                        placeholder="ENTER NAME"
                       />
 
                       <TextInput
-                        label="Select Date"
-                        value={eidDate}
-                        onChange={(e) => setEidDate(e.target.value)}
-                        type="date"
+                        label="Full EID Number"
+                        value={eidNumber}
+                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 28))}
+                        placeholder="0516171330218620260215083123"
+                        type="tel"
                       />
-
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Select Time</label>
-                        <div className="flex gap-3">
-                          <select
-                            value={eidTimeHH}
-                            onChange={(e) => setEidTimeHH(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">HH</option>
-                            {HOURS.map((h) => (
-                              <option key={h} value={h}>{h}</option>
-                            ))}
-                          </select>
-                          
-                          <select
-                            value={eidTimeMM}
-                            onChange={(e) => setEidTimeMM(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">MM</option>
-                            {MINUTES.map((m) => (
-                              <option key={m} value={m}>{m}</option>
-                            ))}
-                          </select>
-
-                          <select
-                            value={eidTimeSS}
-                            onChange={(e) => setEidTimeSS(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
-                          >
-                            <option value="">SS</option>
-                            {SECONDS.map((s) => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>
               ) : isAadhaarRelationUpdate ? (
-                <div className="space-y-4 rounded-2xl border border-cyan-500/20 bg-[#10243a] p-4 text-white shadow-xl">
-                  <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-cyan-100">
-                    <p className="font-extrabold text-white">🛡️ Ye service OTP se hoti hai</p>
-                    <p className="mt-1 text-xs leading-relaxed text-cyan-100/80">
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm">
+                    <p className="font-bold">🛡️ Ye service OTP se hoti hai</p>
+                    <p className="mt-1 text-xs">
                       OTP aapke Aadhaar-linked mobile par jayega. Apply karne ke baad hamari team 24 ghante ke andar WhatsApp par OTP ke liye contact karegi.
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-cyan-500/20 bg-[#132b45] p-4 shadow-sm">
-                    <h4 className="mb-4 text-base font-extrabold text-white">Application Details</h4>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <h4 className="mb-4 text-sm font-bold text-slate-800">Application Details</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <DarkTextInput
+                      <div className="md:col-span-2">
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Address Update Type *</label>
+                        <select
+                          value={addressUpdateType}
+                          onChange={(e) => {
+                            setAddressUpdateType(e.target.value)
+                            if (e.target.value === "without_document") {
+                              setDocumentType("")
+                              setRelationDocument(null)
+                            }
+                          }}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        >
+                          <option value="">Select Type</option>
+                          <option value="with_document">Address Update With Document</option>
+                          <option value="without_document">Address Update Without Document</option>
+                        </select>
+                      </div>
+
+                      <TextInput
                         label="Aadhaar Number *"
                         value={aadhaarNumber}
                         onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                        placeholder="12-digit Aadhaar"
+                        placeholder="12-DIGIT AADHAAR"
                         type="tel"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Aadhaar Linked Mobile *"
                         value={aadhaarLinkedMobile}
                         onChange={(e) => setAadhaarLinkedMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                        placeholder="OTP isi par aayega"
+                        placeholder="OTP ISI PAR AAYEGA"
                         type="tel"
                       />
 
-                      <DarkSelect label="Relation *" value={relationType} onChange={(e) => setRelationType(e.target.value)}>
-                        <option value="">Select</option>
-                        {AADHAAR_RELATIONS.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </DarkSelect>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Relation *</label>
+                        <select
+                          value={relationType}
+                          onChange={(e) => setRelationType(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        >
+                          <option value="">Select</option>
+                          {AADHAAR_RELATIONS.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
-                      <DarkTextInput
+                      <TextInput
                         label="Relation Name — English *"
                         value={relationNameEnglish}
                         onChange={(e) => setRelationNameEnglish(e.target.value.toUpperCase())}
                         placeholder="E.G. RAM KUMAR"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Relation Name — Local (हिंदी / स्थानीय) *"
                         value={relationNameLocal}
                         onChange={(e) => setRelationNameLocal(e.target.value)}
                         placeholder="जैसे — राम कुमार"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Ward / House No. (Optional)"
                         value={wardHouseNo}
                         onChange={(e) => setWardHouseNo(e.target.value.toUpperCase())}
                         placeholder="WARD / HOUSE NUMBER"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Village / Area *"
                         value={villageArea}
                         onChange={(e) => setVillageArea(e.target.value.toUpperCase())}
                         placeholder="VILLAGE / MOHALLA"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Post *"
                         value={postOffice}
                         onChange={(e) => setPostOffice(e.target.value.toUpperCase())}
                         placeholder="POST OFFICE"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="District *"
                         value={district}
                         onChange={(e) => setDistrict(e.target.value.toUpperCase())}
                         placeholder="DISTRICT"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="State *"
                         value={aadhaarState}
                         onChange={(e) => setAadhaarState(e.target.value.toUpperCase())}
                         placeholder="STATE"
                       />
 
-                      <DarkTextInput
+                      <TextInput
                         label="Pincode *"
                         value={pincode}
                         onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="6-digit pincode"
+                        placeholder="6-DIGIT PINCODE"
                         type="tel"
                       />
 
-                      <DarkSelect label="Document Type *" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
-                        <option value="">Select Document</option>
-                        {AADHAAR_DOCUMENT_TYPES.map((doc) => (
-                          <option key={doc} value={doc}>
-                            {doc}
-                          </option>
-                        ))}
-                      </DarkSelect>
+                      {addressUpdateType === "with_document" && (
+                        <>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Document Type *</label>
+                            <select
+                              value={documentType}
+                              onChange={(e) => setDocumentType(e.target.value)}
+                              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                            >
+                              <option value="">Select Document</option>
+                              {AADHAAR_DOCUMENT_TYPES.map((doc) => (
+                                <option key={doc} value={doc}>
+                                  {doc}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
 
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Upload Document *</label>
-                        <input
-                          type="file"
-                          accept="image/*,.pdf"
-                          onChange={(e) => setRelationDocument(e.target.files?.[0] ?? null)}
-                          className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-2.5 text-sm text-cyan-50 outline-none transition file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-slate-800 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
-                        />
-                      </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Upload Document *</label>
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              onChange={(e) => setRelationDocument(e.target.files?.[0] ?? null)}
+                              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <div className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs font-semibold leading-relaxed text-amber-100">
-                      ⚠️ Relation Name aur Address wahi bharein jo upload kiye document me hai. Galat hone par reject hone pe refund nahi milega. Document clear ho aur 2MB se kam ho.
+                    <div className="mt-4 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-xs font-semibold text-yellow-800">
+                      ⚠️ Manual service hai. Address aur relation details sahi bharein. With Document select karne par clear document upload karein. Galat details par request reject ho sakti hai.
                     </div>
                   </div>
                 </div>
