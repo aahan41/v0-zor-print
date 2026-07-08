@@ -28,12 +28,6 @@ type DbService = {
 const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
   "Aadhaar Address Relation Update": "/images/aadhaar-logo.jpg",
-  "Learning Licence PDF": "/images/Learning Licence PDF.jpg",
-  "LL Exam Pass": "/images/learning-exam.jpg",
-  "Delhi MCD": "/images/mcd-birth.jpg",
-  "PUC Certificate": "/images/puc-logo.jpg",
-  "Voter PDF Original": "/images/voter-logo.jpg",
-  "Voter Mobile OTP Service": "/images/voter-services.jpg",
   "Aadhaar Number To PDF": "/images/aadhaar-logo.jpg",
   "EID To Aadhaar Service": "/images/aadhaar-logo.jpg",
   "Suspend EID To Aadhaar Service": "/images/aadhaar-logo.jpg",
@@ -56,12 +50,17 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   const [servicesLoading, setServicesLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
+  const [amount, setAmount] = useState("")
+  const [utr, setUtr] = useState("")
+  const [method, setMethod] = useState("UPI")
+  const [complaint, setComplaint] = useState("")
+
+  const [requests, setRequests] = useState<any[]>([])
+  const [walletRequests, setWalletRequests] = useState<any[]>([])
+  const [complaints, setComplaints] = useState<any[]>([])
+
   async function loadData() {
-    const { data: userData, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("mobile", userMobile)
-      .single()
+    const { data: userData, error } = await supabase.from("users").select("*").eq("mobile", userMobile).single()
 
     if (error) {
       console.error("User load error:", error.message)
@@ -71,7 +70,32 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     if (userData) {
       setUser(userData)
       setBalance(Number(userData.balance ?? 0))
+      await loadReports(userData.id)
     }
+  }
+
+  async function loadReports(userId: string) {
+    const { data: sr } = await supabase
+      .from("service_requests")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+
+    const { data: wr } = await supabase
+      .from("wallet_requests")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+
+    const { data: cp } = await supabase
+      .from("complaints")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+
+    setRequests(sr ?? [])
+    setWalletRequests(wr ?? [])
+    setComplaints(cp ?? [])
   }
 
   async function loadServices() {
@@ -79,29 +103,21 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     const { data, error } = await supabase
       .from("services")
-      .select("*")
+      .select("id,name,category,rate,active")
       .eq("active", true)
+      .order("id", { ascending: true })
 
     if (error) {
       console.error("Services load error:", error.message)
+      setDbServices([])
+      setServicesLoading(false)
+      return
     }
-
-    const hardcodedServices: DbService[] = [
-      { id: "pdf-1", name: "Aadhaar Number To PDF", category: "Aadhaar Services", rate: 600, active: true },
-      { id: "eid-1", name: "EID To Aadhaar Service", category: "Aadhaar Services", rate: 500, active: true },
-      { id: "sus-1", name: "Suspend EID To Aadhaar Service", category: "Aadhaar Services", rate: 800, active: true },
-    ]
 
     const finalServices = ((data as DbService[]) ?? []).map((s) => ({
       ...s,
       rate: Number(s.rate ?? 0),
     }))
-
-    hardcodedServices.forEach((hs) => {
-      if (!finalServices.find((s) => s.name === hs.name)) {
-        finalServices.push(hs)
-      }
-    })
 
     setDbServices(finalServices)
     setServicesLoading(false)
@@ -112,24 +128,71 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     loadServices()
   }, [])
 
+  async function submitWalletRequest() {
+    if (!user) return alert("User data load nahi hua. Page refresh karo.")
+
+    const finalAmount = Number(amount)
+
+    if (!finalAmount || finalAmount < 50) return alert("Minimum ₹50 add karo.")
+    if (!utr.trim()) return alert("UTR / Transaction ID डालो.")
+
+    setSubmitting(true)
+
+    const { error } = await supabase.from("wallet_requests").insert({
+      user_id: user.id,
+      user_name: user.name,
+      mobile: user.mobile,
+      amount: finalAmount,
+      utr: utr.trim(),
+      method,
+      status: "Pending",
+    })
+
+    setSubmitting(false)
+
+    if (error) return alert(error.message)
+
+    alert("Balance request submit ho gayi. Admin approve karega.")
+    setAmount("")
+    setUtr("")
+    await loadData()
+  }
+
+  async function submitComplaint() {
+    if (!user) return alert("User data load nahi hua. Page refresh karo.")
+    if (!complaint.trim()) return alert("Complaint लिखो.")
+
+    setSubmitting(true)
+
+    const { error } = await supabase.from("complaints").insert({
+      user_id: user.id,
+      user_name: user.name,
+      mobile: user.mobile,
+      message: complaint.trim(),
+      status: "Open",
+    })
+
+    setSubmitting(false)
+
+    if (error) return alert(error.message)
+
+    alert("Complaint submit ho gayi.")
+    setComplaint("")
+    await loadData()
+  }
+
   async function handleSubmit(charge: number, payload: any) {
     if (submitting) return
-    if (!user || !active) {
-      alert("User data load nahi hua. Page refresh karo.")
-      return
-    }
+    if (!user || !active) return alert("User data load nahi hua. Page refresh karo.")
 
-    const finalCharge = Number(charge ?? 0)
+    const service = dbServices.find((s) => s.name === active.service)
+    const finalCharge = Number(service?.rate ?? charge ?? 0)
     const currentBalance = Number(balance ?? 0)
 
-    if (finalCharge <= 0) {
-      alert("Service rate load nahi hua. Dobara try karo.")
-      return
-    }
+    if (finalCharge <= 0) return alert("Service rate load nahi hua. Dobara try karo.")
 
     if (currentBalance < finalCharge) {
-      alert(`Insufficient Balance! Wallet me ₹${currentBalance} hai, service charge ₹${finalCharge} hai.`)
-      return
+      return alert(`Insufficient Balance! Wallet me ₹${currentBalance} hai, service charge ₹${finalCharge} hai.`)
     }
 
     setSubmitting(true)
@@ -143,10 +206,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     setSubmitting(false)
 
-    if (error) {
-      alert(error.message || "Request submit nahi hui.")
-      return
-    }
+    if (error) return alert(error.message || "Request submit nahi hui.")
 
     alert("Request submit ho gayi!")
     setActive(null)
@@ -166,20 +226,21 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       {activePage === "services" && (
         <>
           {servicesLoading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm font-semibold text-slate-500">
+            <div className="rounded-2xl border bg-white p-6 text-center font-semibold text-slate-500">
               Services load ho rahi hain...
+            </div>
+          ) : dbServices.length === 0 ? (
+            <div className="rounded-2xl border bg-white p-6 text-center font-semibold text-red-500">
+              Koi active service nahi mili. Admin se service active karo.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
               {dbServices.map((svc) => (
-                <div
-                  key={svc.id}
-                  className="group overflow-hidden rounded-2xl border border-orange-200 bg-white text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-500 hover:shadow-xl"
-                >
+                <div key={svc.id} className="overflow-hidden rounded-2xl border border-orange-200 bg-white text-center shadow-sm">
                   <div className="flex flex-col items-center p-4">
-                    <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-50 p-2 shadow-sm ring-1 ring-slate-100">
+                    <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-50 p-2 shadow-sm">
                       <img
-                        src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
+                        src={SERVICE_IMAGES[svc.name] || "/images/aadhaar-logo.jpg"}
                         alt={svc.name}
                         className="h-full w-full object-contain"
                       />
@@ -187,23 +248,190 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
                     <h3 className="h-10 overflow-hidden text-sm font-extrabold text-slate-800">{svc.name}</h3>
 
-                    <p className="mb-3 mt-1 text-base font-extrabold text-green-600">₹{Number(svc.rate ?? 0)}</p>
+                    <p className="mb-3 mt-1 text-base font-extrabold text-green-600">₹{svc.rate}</p>
 
                     <button
                       onClick={() => setActive({ service: svc.name, category: svc.category })}
                       disabled={submitting}
-                      className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60"
+                      className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white hover:bg-blue-700 disabled:opacity-60"
                     >
                       Apply
                     </button>
                   </div>
-
                   <div className="h-1 w-full bg-green-500" />
                 </div>
               ))}
             </div>
           )}
         </>
+      )}
+
+      {activePage === "addbalance" && (
+        <div className="max-w-xl rounded-2xl border bg-white p-6 shadow-sm">
+          <h2 className="mb-4 text-xl font-extrabold text-slate-800">Add Balance</h2>
+
+          <div className="mb-4 rounded-xl bg-green-50 p-4 text-sm font-bold text-green-700">
+            Current Wallet Balance: ₹{balance}
+          </div>
+
+          <label className="mb-1 block text-sm font-bold text-slate-700">Amount</label>
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            type="number"
+            placeholder="Enter amount"
+            className="mb-4 w-full rounded-xl border p-3 outline-none focus:border-blue-500"
+          />
+
+          <label className="mb-1 block text-sm font-bold text-slate-700">Payment Method</label>
+          <select
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className="mb-4 w-full rounded-xl border p-3 outline-none focus:border-blue-500"
+          >
+            <option>UPI</option>
+            <option>PhonePe</option>
+            <option>Google Pay</option>
+            <option>Paytm</option>
+            <option>Bank Transfer</option>
+          </select>
+
+          <label className="mb-1 block text-sm font-bold text-slate-700">UTR / Transaction ID</label>
+          <input
+            value={utr}
+            onChange={(e) => setUtr(e.target.value)}
+            placeholder="Enter UTR number"
+            className="mb-4 w-full rounded-xl border p-3 outline-none focus:border-blue-500"
+          />
+
+          <button
+            onClick={submitWalletRequest}
+            disabled={submitting}
+            className="w-full rounded-xl bg-blue-600 py-3 font-extrabold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
+            Submit Balance Request
+          </button>
+        </div>
+      )}
+
+      {activePage === "transactions" && (
+        <div className="space-y-6">
+          <div className="rounded-2xl border bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-xl font-extrabold">Service Requests</h2>
+
+            {requests.length === 0 ? (
+              <p className="text-sm font-semibold text-slate-500">Abhi koi service request nahi hai.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="p-3">Service</th>
+                      <th className="p-3">Charge</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {requests.map((r) => (
+                      <tr key={r.id} className="border-b">
+                        <td className="p-3 font-bold">{r.service}</td>
+                        <td className="p-3">₹{r.charge}</td>
+                        <td className="p-3 font-bold">{r.status}</td>
+                        <td className="p-3">{r.created_at ? new Date(r.created_at).toLocaleString() : "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-xl font-extrabold">Wallet Requests</h2>
+
+            {walletRequests.length === 0 ? (
+              <p className="text-sm font-semibold text-slate-500">Abhi koi wallet request nahi hai.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="p-3">Amount</th>
+                      <th className="p-3">Method</th>
+                      <th className="p-3">UTR</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {walletRequests.map((r) => (
+                      <tr key={r.id} className="border-b">
+                        <td className="p-3 font-bold">₹{r.amount}</td>
+                        <td className="p-3">{r.method}</td>
+                        <td className="p-3">{r.utr}</td>
+                        <td className="p-3 font-bold">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activePage === "complaints" && (
+        <div className="space-y-6">
+          <div className="max-w-xl rounded-2xl border bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-extrabold text-slate-800">Submit Complaint</h2>
+
+            <textarea
+              value={complaint}
+              onChange={(e) => setComplaint(e.target.value)}
+              placeholder="Apni complaint likho..."
+              className="mb-4 min-h-32 w-full rounded-xl border p-3 outline-none focus:border-blue-500"
+            />
+
+            <button
+              onClick={submitComplaint}
+              disabled={submitting}
+              className="w-full rounded-xl bg-blue-600 py-3 font-extrabold text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              Submit Complaint
+            </button>
+          </div>
+
+          <div className="rounded-2xl border bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-xl font-extrabold">My Complaints</h2>
+
+            {complaints.length === 0 ? (
+              <p className="text-sm font-semibold text-slate-500">Abhi koi complaint nahi hai.</p>
+            ) : (
+              <div className="space-y-3">
+                {complaints.map((c) => (
+                  <div key={c.id} className="rounded-xl border p-4">
+                    <p className="font-semibold text-slate-700">{c.message}</p>
+                    <p className="mt-2 text-sm font-bold text-blue-600">Status: {c.status}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activePage === "profile" && (
+        <div className="max-w-xl rounded-2xl border bg-white p-6 shadow-sm">
+          <h2 className="mb-4 text-xl font-extrabold text-slate-800">Profile</h2>
+
+          <div className="space-y-3 text-sm">
+            <p><b>Name:</b> {user?.name ?? userName ?? "Retailer"}</p>
+            <p><b>Mobile:</b> {user?.mobile ?? userMobile}</p>
+            <p><b>Retailer ID:</b> {user?.retailer_id ?? "-"}</p>
+            <p><b>Status:</b> {user?.status ?? "Active"}</p>
+            <p><b>Wallet Balance:</b> ₹{balance}</p>
+          </div>
+        </div>
       )}
 
       <ServiceModal
