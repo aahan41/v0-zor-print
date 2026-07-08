@@ -90,15 +90,40 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   return (
     <DashboardShell brandLabel="Zor Print" roleLabel="Retailer Panel" userName={userName ?? "Retailer"} nav={NAV} active={activePage} onNavigate={setActivePage} balance={balance}>
       {activePage === "services" && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           {dbServices.map((svc) => (
-            <div key={svc.id} className="bg-[#181426] p-4 rounded-2xl border border-[#332C48] text-center flex flex-col items-center transition hover:-translate-y-0.5 hover:shadow-lg">
-              <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-xl bg-white p-2">
-                <img src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"} alt={svc.name} className="h-full w-full object-contain" />
+            <div
+              key={svc.id}
+              className="group overflow-hidden rounded-2xl border border-orange-200 bg-white text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-500 hover:shadow-xl"
+            >
+              <div className="flex flex-col items-center p-4">
+                <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-50 p-2 shadow-sm ring-1 ring-slate-100">
+                  <img
+                    src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"}
+                    alt={svc.name}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+
+                <span className="mb-2 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-blue-700">
+                  Manual
+                </span>
+
+                <h3 className="h-10 overflow-hidden text-sm font-extrabold text-slate-800">
+                  {svc.name}
+                </h3>
+
+                <p className="mb-3 mt-1 text-base font-extrabold text-green-600">₹{svc.rate}</p>
+
+                <button
+                  onClick={() => setActive({ service: svc.name, category: svc.category })}
+                  className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98]"
+                >
+                  Apply
+                </button>
               </div>
-              <h3 className="text-white font-bold text-sm h-10 overflow-hidden">{svc.name}</h3>
-              <p className="text-[#1FB6D4] font-bold mb-3">₹{svc.rate}</p>
-              <button onClick={() => setActive({ service: svc.name, category: svc.category })} className="w-full bg-[#1FB6D4] py-2 rounded-lg text-white font-bold transition hover:bg-[#0E8FA8]">Apply</button>
+
+              <div className="h-1 w-full bg-green-500" />
             </div>
           ))}
         </div>
