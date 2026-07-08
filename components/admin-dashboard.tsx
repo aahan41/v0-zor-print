@@ -574,7 +574,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
       {!loading && active === "wallet" && (
         <Panel title="Wallet Requests">
-          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <WalletTable walletReqs={walletReqs} userNameById={userNameById} onResolve={resolveWallet} />}
+          {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <WalletTable walletReqs={walletReqs} users={users} userNameById={userNameById} onResolve={resolveWallet} />}
         </Panel>
       )}
 
@@ -820,41 +820,183 @@ function UsersTable({
 
 function WalletTable({
   walletReqs,
+  users,
   userNameById,
   onResolve,
 }: {
   walletReqs: WalletRequest[]
+  users: UserRow[]
   userNameById: (id?: string | null) => string
   onResolve: (w: WalletRequest, approve: boolean) => void
 }) {
+  const [search, setSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState("All")
+
+  function getUserById(id?: string | null) {
+    return users.find((u) => u.id === id) ?? null
+  }
+
+  function getWalletStatus(w: WalletRequest) {
+    return (w.status || "Pending").trim()
+  }
+
+  const filteredWalletReqs = walletReqs.filter((w) => {
+    const user = getUserById(w.user_id)
+    const q = search.trim().toLowerCase()
+    const status = getWalletStatus(w)
+
+    const matchesStatus = statusFilter === "All" || status.toLowerCase() === statusFilter.toLowerCase()
+
+    const text = [
+      w.id,
+      userNameById(w.user_id),
+      user?.retailer_id,
+      user?.mobile,
+      w.utr,
+      w.method,
+      String(w.amount ?? ""),
+      status,
+      (w as any).user_name,
+      (w as any).mobile,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+
+    return matchesStatus && (!q || text.includes(q))
+  })
+
+  const totalRequests = walletReqs.length
+  const pendingRequests = walletReqs.filter((w) => getWalletStatus(w).toLowerCase() === "pending").length
+  const approvedAmount = walletReqs
+    .filter((w) => getWalletStatus(w).toLowerCase() === "approved")
+    .reduce((sum, w) => sum + Number(w.amount ?? 0), 0)
+  const pendingAmount = walletReqs
+    .filter((w) => getWalletStatus(w).toLowerCase() === "pending")
+    .reduce((sum, w) => sum + Number(w.amount ?? 0), 0)
+
   return (
-    <Table headers={["ID", "User", "Amount", "UTR", "Status", "Action"]}>
-      {walletReqs.map((w) => (
-        <tr key={w.id} className="text-slate-700">
-          <td className="px-4 py-3 font-mono text-xs">{w.id.slice(0, 8)}</td>
-          <td className="px-4 py-3 font-medium">{userNameById(w.user_id)}</td>
-          <td className="px-4 py-3">₹{w.amount}</td>
-          <td className="px-4 py-3">{w.utr}</td>
-          <td className="px-4 py-3">
-            <StatusPill text={w.status || "Pending"} warn={w.status === "Pending"} ok={w.status === "Approved"} />
-          </td>
-          <td className="px-4 py-3">
-            {w.status === "Pending" ? (
-              <div className="flex gap-2">
-                <button onClick={() => onResolve(w, true)} className="rounded bg-emerald-600 p-1.5 text-white">
-                  <Check className="h-4 w-4" />
-                </button>
-                <button onClick={() => onResolve(w, false)} className="rounded bg-red-600 p-1.5 text-white">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+    <div className="space-y-4 p-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-slate-500">Total Requests</p>
+          <p className="mt-1 text-2xl font-black text-blue-700">{totalRequests}</p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-slate-500">Pending Requests</p>
+          <p className="mt-1 text-2xl font-black text-amber-600">{pendingRequests}</p>
+        </div>
+
+        <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-slate-500">Pending Amount</p>
+          <p className="mt-1 text-2xl font-black text-orange-700">₹{pendingAmount.toLocaleString("en-IN")}</p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase text-slate-500">Approved Amount</p>
+          <p className="mt-1 text-2xl font-black text-emerald-700">₹{approvedAmount.toLocaleString("en-IN")}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 md:flex-row md:items-center md:justify-between">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name, mobile, UTR, amount..."
+          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 md:max-w-md"
+        />
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+        >
+          <option value="All">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table className="min-w-[1120px] w-full text-left text-sm">
+          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th className="px-4 py-3">ID</th>
+              <th className="px-4 py-3">Retailer</th>
+              <th className="px-4 py-3">Mobile</th>
+              <th className="px-4 py-3">Amount</th>
+              <th className="px-4 py-3">Method</th>
+              <th className="px-4 py-3">UTR</th>
+              <th className="px-4 py-3">Proof</th>
+              <th className="px-4 py-3">Date</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Action</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-100">
+            {filteredWalletReqs.length === 0 ? (
+              <tr>
+                <td colSpan={10} className="px-4 py-8 text-center text-sm font-semibold text-slate-500">
+                  Koi wallet request match nahi hui.
+                </td>
+              </tr>
             ) : (
-              "Done"
+              filteredWalletReqs.map((w) => {
+                const user = getUserById(w.user_id)
+                const status = getWalletStatus(w)
+                const proofUrl = (w as any).payment_proof_url || (w as any).proof_url || (w as any).screenshot_url || (w as any).file_url || ""
+
+                return (
+                  <tr key={w.id} className="align-top text-slate-700">
+                    <td className="px-4 py-3 font-mono text-xs">{w.id.slice(0, 8)}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-slate-900">{userNameById(w.user_id)}</div>
+                      <div className="mt-0.5 text-xs font-mono text-slate-500">{user?.retailer_id || "-"}</div>
+                    </td>
+                    <td className="px-4 py-3 font-semibold">{user?.mobile || (w as any).mobile || "-"}</td>
+                    <td className="px-4 py-3 font-black text-emerald-700">₹{Number(w.amount ?? 0).toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-3">{w.method || "-"}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{w.utr || "-"}</td>
+                    <td className="px-4 py-3">
+                      {proofUrl ? (
+                        <a href={proofUrl} target="_blank" rel="noreferrer" className="rounded bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 underline">
+                          View
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">No proof</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {w.created_at ? new Date(w.created_at).toLocaleString("en-IN") : "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill text={status} warn={status === "Pending"} ok={status === "Approved"} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {status === "Pending" ? (
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => onResolve(w, true)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+                            <Check className="h-3.5 w-3.5" /> Approve
+                          </button>
+                          <button onClick={() => onResolve(w, false)} className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
+                            <X className="h-3.5 w-3.5" /> Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs font-bold text-slate-500">Done</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })
             )}
-          </td>
-        </tr>
-      ))}
-    </Table>
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 
