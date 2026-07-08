@@ -54,13 +54,19 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   const [active, setActive] = useState<ActiveService | null>(null)
   const [dbServices, setDbServices] = useState<DbService[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
 
   async function loadData() {
-    const { data: userData } = await supabase
+    const { data: userData, error } = await supabase
       .from("users")
       .select("*")
       .eq("mobile", userMobile)
       .single()
+
+    if (error) {
+      console.error("User load error:", error.message)
+      return
+    }
 
     if (userData) {
       setUser(userData)
@@ -71,10 +77,14 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   async function loadServices() {
     setServicesLoading(true)
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("services")
       .select("*")
       .eq("active", true)
+
+    if (error) {
+      console.error("Services load error:", error.message)
+    }
 
     const hardcodedServices: DbService[] = [
       { id: "pdf-1", name: "Aadhaar Number To PDF", category: "Aadhaar Services", rate: 600, active: true },
@@ -103,7 +113,11 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   }, [])
 
   async function handleSubmit(charge: number, payload: any) {
-    if (!user || !active) return
+    if (submitting) return
+    if (!user || !active) {
+      alert("User data load nahi hua. Page refresh karo.")
+      return
+    }
 
     const finalCharge = Number(charge ?? 0)
     const currentBalance = Number(balance ?? 0)
@@ -118,12 +132,16 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       return
     }
 
+    setSubmitting(true)
+
     const { error } = await supabase.rpc("create_service_request", {
       p_user_id: user.id,
       p_service: active.service,
       p_charge: finalCharge,
       p_details: payload.details,
     })
+
+    setSubmitting(false)
 
     if (error) {
       alert(error.message || "Request submit nahi hui.")
@@ -167,17 +185,14 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                       />
                     </div>
 
-                    <h3 className="h-10 overflow-hidden text-sm font-extrabold text-slate-800">
-                      {svc.name}
-                    </h3>
+                    <h3 className="h-10 overflow-hidden text-sm font-extrabold text-slate-800">{svc.name}</h3>
 
-                    <p className="mb-3 mt-1 text-base font-extrabold text-green-600">
-                      ₹{Number(svc.rate ?? 0)}
-                    </p>
+                    <p className="mb-3 mt-1 text-base font-extrabold text-green-600">₹{Number(svc.rate ?? 0)}</p>
 
                     <button
                       onClick={() => setActive({ service: svc.name, category: svc.category })}
-                      className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98]"
+                      disabled={submitting}
+                      className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60"
                     >
                       Apply
                     </button>
