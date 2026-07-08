@@ -51,7 +51,7 @@ type ComplaintRow = {
 
 const QUICK_AMOUNTS = [50, 100, 500, 1000, 2000, 3000]
 
-// ✅ ALL 7 SERVICES - Supabase se confirm kiye hue exact names
+// ✅ IMAGES UPDATED WITH NEW SERVICES
 const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar To PAN Find": "/images/Aadhaar To PAN Find.jpg",
   "Aadhaar Address Relation Update": "/images/aadhar%20service.jpg",
@@ -61,6 +61,10 @@ const SERVICE_IMAGES: Record<string, string> = {
   "PUC Certificate": "/images/puc-logo.jpg",
   "Voter PDF Original": "/images/voter-logo.jpg",
   "Voter Mobile OTP Service": "/images/voter-services.jpg",
+  // Nayi Services ke images
+  "Aadhaar Number To PDF": "/images/Aadhaar To PAN Find.jpg", // Default image used
+  "EID To Aadhaar Service": "/images/aadhar%20service.jpg",
+  "Suspend EID To Aadhaar Service": "/images/aadhar%20service.jpg",
 }
 
 const PUC_OUTSIDE_OPTIONS = ["Bike (2 Wheeler)", "Car (4 Wheeler)", "Commercial / 3 Wheeler"]
@@ -329,11 +333,26 @@ export function RetailerDashboard({
       .eq("active", true)
       .order("category")
 
+    // ✅ NAYI SERVICES AUTO-INJECT HACK
+    // Agar database mein ye services nahi hain, tab bhi yahan se show ho jayengi
+    const newLocalServices: DbService[] = [
+      { id: "pdf-doc-1", name: "Aadhaar Number To PDF", category: "Aadhaar Services", rate: 600, active: true },
+      { id: "eid-svc-2", name: "EID To Aadhaar Service", category: "Aadhaar Services", rate: 500, active: true },
+      { id: "sus-eid-3", name: "Suspend EID To Aadhaar Service", category: "Aadhaar Services", rate: 800, active: true }
+    ];
+
     if (error) {
       console.error(error)
-      setDbServices([])
+      setDbServices(newLocalServices) // Fallback
     } else {
-      setDbServices((data as DbService[]) ?? [])
+      const fetchedServices = (data as DbService[]) ?? [];
+      // Combine karke frontend pe dikhayenge
+      newLocalServices.forEach(newSvc => {
+        if (!fetchedServices.find(s => s.name === newSvc.name)) {
+          fetchedServices.push(newSvc);
+        }
+      });
+      setDbServices(fetchedServices)
     }
 
     setServicesLoading(false)
