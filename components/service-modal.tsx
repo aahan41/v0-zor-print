@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
-import { Lock, X } from "lucide-react"
+import { Lock, X, AlertCircle, AlertTriangle } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 
 export type ActiveService = { service: string; category: string }
@@ -256,6 +256,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
   const isAadhaarRelationUpdate = active.service === "Aadhaar Address Relation Update"
   const isEidToAadhaar = active.service === "EID To Aadhaar Service"
+  const isAadhaarToPdf = active.service === "Aadhaar Number To PDF"
+  const isSuspendEid = active.service === "Suspend EID To Aadhaar Service"
   
   const pucCharge = PUC_VEHICLE_FEES[vehicleType] ?? 0
 
@@ -264,6 +266,46 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   }
 
   async function handleProceed() {
+    
+    // Aadhaar Number To PDF Logic
+    if (isAadhaarToPdf) {
+      if (!value.trim() || aadhaarNumber.length !== 12) {
+        alert("Kripya Full Name aur 12 digit Aadhaar Number sahi se bharein.")
+        return
+      }
+      const details = [
+        `Service: Aadhaar Number To PDF`,
+        `Name: ${value}`,
+        `Aadhaar Number: ${aadhaarNumber}`,
+      ].join("\n")
+
+      setLoading(true)
+      onSubmit(charge, { details })
+      setTimeout(() => { setLoading(false); setDone(true) }, 1500)
+      return
+    }
+
+    // Suspend EID To Aadhaar Service Logic
+    if (isSuspendEid) {
+      if (!value.trim() || eidNumber.length !== 14 || !eidDate || !eidTimeHH || !eidTimeMM || !eidTimeSS) {
+        alert("Kripya Name, 14-digit Enrolment Number, Date aur Time (HH, MM, SS) sahi se bharein.")
+        return
+      }
+
+      const details = [
+        `Service: Suspend EID To Aadhaar Service`,
+        `Name: ${value}`,
+        `Enrolment Number: ${eidNumber}`,
+        `Date: ${eidDate}`,
+        `Time: ${eidTimeHH}:${eidTimeMM}:${eidTimeSS}`,
+      ].join("\n")
+
+      setLoading(true)
+      onSubmit(charge, { details })
+      setTimeout(() => { setLoading(false); setDone(true) }, 1500)
+      return
+    }
+
     // EID TO AADHAAR SERVICE LOGIC
     if (isEidToAadhaar) {
       if (eidNumber.length !== 14 || !eidDate || !eidTimeHH || !eidTimeMM || !eidTimeSS) {
@@ -687,6 +729,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
     }, 1500)
   }
 
+  // Header background color dynamic logic
+  const headerBgColor = 
+    isAadhaarToPdf || isSuspendEid 
+    ? "bg-[#0ea5e9]" // Light blue for new services
+    : "bg-gradient-to-r from-blue-700 to-sky-500"
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
@@ -698,7 +746,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       aria-labelledby="service-modal-title"
     >
       <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between bg-gradient-to-r from-blue-700 to-sky-500 px-6 py-4 text-white">
+        <div className={`flex items-start justify-between ${headerBgColor} px-6 py-4 text-white`}>
           <div className="flex items-center gap-3">
             {isDelhiMCDBirth && (
               <img
@@ -734,7 +782,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 <div className="mb-2 text-5xl">✅</div>
                 <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
                 <p className="mt-1 text-sm text-gray-500">
-                  {active.service} {isPucApply || isEidToAadhaar ? "" : `— ${value}`}
+                  {active.service} {isPucApply || isEidToAadhaar || isAadhaarToPdf || isSuspendEid ? "" : `— ${value}`}
                 </p>
               </div>
 
@@ -782,20 +830,61 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             </div>
           ) : (
             <>
-              {isEidToAadhaar ? (
+              {isAadhaarToPdf ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm">
-                    ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 48 hours.
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800 shadow-sm text-center">
+                    Aadhaar PDF service available. PDF data may take 24 to 48 hours.
                   </div>
                   
-                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm">
-                    ⏳ EID To Aadhaar Service का डेटा 24 से 48 घंटे के भीतर प्राप्त हो सकता है।
+                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
+                    Aadhaar Number To PDF Request ka data 24 se 48 ghante ke andar mil sakta hai.
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <div className="grid grid-cols-1 gap-5">
                       <TextInput
-                        label="Enter 14 Digit Enrolment Number *"
+                        label="Enter Full Name"
+                        value={value}
+                        onChange={(e) => setValue(e.target.value.toUpperCase())}
+                        placeholder="Enter Full Name"
+                      />
+                      <TextInput
+                        label="Enter Aadhaar Number"
+                        value={aadhaarNumber}
+                        onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                        placeholder="Enter 12 Digit Aadhaar Number"
+                        type="tel"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : isSuspendEid ? (
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 shadow-sm text-center">
+                    <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+                    <span>Your Aadhaar number has been suspended. Please visit an Aadhaar enrolment center to update your biometrics and activate the Aadhaar number.<br/>List of enrolment centers available on official website www.uidai.gov.in</span>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-2 pt-2">
+                    <AlertTriangle className="h-6 w-6 text-red-500" />
+                    <h2 className="text-xl font-bold text-gray-900">Suspend EID To Aadhaar Service</h2>
+                  </div>
+
+                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center flex items-center justify-center gap-2">
+                    <span>⏳ डेटा प्राप्त होने में 24 घंटे से 72 घंटे तक का समय लग सकता है। कृपया धैर्य रखें और बार-बार अनुरोध न करें।</span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="grid grid-cols-1 gap-5">
+                      <TextInput
+                        label="Enter Name"
+                        value={value}
+                        onChange={(e) => setValue(e.target.value.toUpperCase())}
+                        placeholder="Enter Name"
+                      />
+
+                      <TextInput
+                        label="Enrolment Number"
                         value={eidNumber}
                         onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 14))}
                         placeholder="14 DIGIT ENROLMENT NUMBER"
@@ -803,19 +892,17 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       />
 
                       <TextInput
-                        label="Select Date *"
+                        label="mm/dd/yyyy"
                         value={eidDate}
                         onChange={(e) => setEidDate(e.target.value)}
                         type="date"
                       />
 
-                      <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Select Time *</label>
-                        <div className="flex gap-3">
+                      <div className="flex gap-3">
                           <select
                             value={eidTimeHH}
                             onChange={(e) => setEidTimeHH(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                           >
                             <option value="">HH</option>
                             {HOURS.map((h) => (
@@ -826,7 +913,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                           <select
                             value={eidTimeMM}
                             onChange={(e) => setEidTimeMM(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                           >
                             <option value="">MM</option>
                             {MINUTES.map((m) => (
@@ -837,7 +924,73 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                           <select
                             value={eidTimeSS}
                             onChange={(e) => setEidTimeSS(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">SS</option>
+                            {SECONDS.map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : isEidToAadhaar ? (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm text-center">
+                    ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 48 hours.
+                  </div>
+                  
+                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
+                    ⏳ EID To Aadhaar Service का डेटा 24 से 48 घंटे के भीतर प्राप्त हो सकता है।
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="grid grid-cols-1 gap-5">
+                      <TextInput
+                        label="Enter 14 Digit Enrolment Number"
+                        value={eidNumber}
+                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 14))}
+                        placeholder="14 DIGIT ENROLMENT NUMBER"
+                        type="tel"
+                      />
+
+                      <TextInput
+                        label="Select Date"
+                        value={eidDate}
+                        onChange={(e) => setEidDate(e.target.value)}
+                        type="date"
+                      />
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Select Time</label>
+                        <div className="flex gap-3">
+                          <select
+                            value={eidTimeHH}
+                            onChange={(e) => setEidTimeHH(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">HH</option>
+                            {HOURS.map((h) => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          
+                          <select
+                            value={eidTimeMM}
+                            onChange={(e) => setEidTimeMM(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">MM</option>
+                            {MINUTES.map((m) => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+
+                          <select
+                            value={eidTimeSS}
+                            onChange={(e) => setEidTimeSS(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                           >
                             <option value="">SS</option>
                             {SECONDS.map((s) => (
@@ -1328,48 +1481,82 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </>
               )}
 
-              <div className="mt-5 flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
-                <span className="text-sm font-medium text-slate-600">Service Charge</span>
-                <span className="font-extrabold text-blue-700">
+              {/* Service Charge logic for visual display based on the selected service */}
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-yellow-200 bg-[#fef9c3] px-4 py-3">
+                <span className="text-sm font-medium text-yellow-800">Service Charge</span>
+                <span className="font-extrabold text-yellow-900">
                   {isPucApply ? (
-                    pucCharge > 0 ? `₹${pucCharge}` : <span className="text-xs text-slate-400">Vehicle type select karein</span>
+                    pucCharge > 0 ? `₹${pucCharge}` : <span className="text-xs text-yellow-700">Vehicle type select karein</span>
                   ) : charge > 0 ? (
                     `₹${charge}`
                   ) : (
-                    <span className="text-xs text-slate-400">Rate load ho raha hai...</span>
+                    <span className="text-xs text-yellow-700">Rate load ho raha hai...</span>
                   )}
                 </span>
               </div>
 
-              <button
-                onClick={handleProceed}
-                disabled={loading || (isPucApply ? pucCharge === 0 : charge === 0)}
-                className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
-              >
-                {loading
-                  ? uploading
-                    ? isAadhaarRelationUpdate
-                      ? "Document upload ho raha hai..."
-                      : isPanApplyByUid
-                        ? "Photo upload ho rahi hai..."
-                        : "Photo upload ho rahi hai..."
-                    : "Processing..."
-                  : isPucApply
-                    ? pucCharge === 0
-                      ? "Vehicle type select karein"
-                      : `Apply Now (₹${pucCharge})`
-                    : charge === 0
-                      ? "Rate load ho raha hai..."
-                      : isDelhiMCDBirth
-                        ? `Submit MCD Birth Request (₹${charge})`
-                        : isLLExamPass
-                          ? `Application Submit Karein (₹${charge})`
-                          : isVoterMobileOtp
-                            ? `Submit Request (₹${charge})`
-                            : isAadhaarRelationUpdate
-                              ? `Apply Now — ₹${charge}`
-                              : `Proceed → (₹${charge})`}
-              </button>
+              {/* Submit Buttons tailored for specific visual layouts requested */}
+              {isAadhaarToPdf || isEidToAadhaar || isSuspendEid ? (
+                <div className="mt-5 flex flex-col gap-2">
+                  <button
+                    onClick={handleProceed}
+                    disabled={loading || charge === 0}
+                    className="w-full rounded-md bg-[#16a34a] py-3 text-sm font-bold text-white transition hover:bg-[#15803d] disabled:opacity-60"
+                  >
+                    {loading ? "Processing..." : "Submit Request"}
+                  </button>
+                  <button 
+                    disabled 
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-[#fef08a] py-3 text-sm font-bold text-[#854d0e] transition opacity-70"
+                  >
+                    📋 Pending Requests
+                  </button>
+                  <button 
+                    disabled 
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-[#dcfce7] py-3 text-sm font-bold text-[#166534] transition opacity-70"
+                  >
+                    ✅ Success Requests
+                  </button>
+                  {isSuspendEid && (
+                     <button 
+                       disabled 
+                       className="flex w-full items-center justify-center gap-2 rounded-md bg-[#fee2e2] py-3 text-sm font-bold text-[#991b1b] transition opacity-70"
+                     >
+                       ❌ Rejected Requests
+                     </button>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={handleProceed}
+                  disabled={loading || (isPucApply ? pucCharge === 0 : charge === 0)}
+                  className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+                >
+                  {loading
+                    ? uploading
+                      ? isAadhaarRelationUpdate
+                        ? "Document upload ho raha hai..."
+                        : isPanApplyByUid
+                          ? "Photo upload ho rahi hai..."
+                          : "Photo upload ho rahi hai..."
+                      : "Processing..."
+                    : isPucApply
+                      ? pucCharge === 0
+                        ? "Vehicle type select karein"
+                        : `Apply Now (₹${pucCharge})`
+                      : charge === 0
+                        ? "Rate load ho raha hai..."
+                        : isDelhiMCDBirth
+                          ? `Submit MCD Birth Request (₹${charge})`
+                          : isLLExamPass
+                            ? `Application Submit Karein (₹${charge})`
+                            : isVoterMobileOtp
+                              ? `Submit Request (₹${charge})`
+                              : isAadhaarRelationUpdate
+                                ? `Apply Now — ₹${charge}`
+                                : `Proceed → (₹${charge})`}
+                </button>
+              )}
 
               <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                 <Lock className="h-3 w-3" /> Secure request • Amount wallet se deduct hoga
