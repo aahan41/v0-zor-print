@@ -20,7 +20,7 @@ export type ServiceSubmitPayload = {
 type ServiceModalProps = {
   active: ActiveService | null
   onClose: () => void
-  onSubmit: (charge: number, payload: ServiceSubmitPayload) => void
+  onSubmit: (charge: number, payload: ServiceSubmitPayload) => void | Promise<boolean | void>
   serviceRate?: number
   walletBalance?: number
 }
@@ -61,11 +61,6 @@ const AADHAAR_DOCUMENT_TYPES = [
   "Bank Passbook",
   "Other Address Proof",
 ]
-
-// Time options for EID form
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"))
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"))
-const SECONDS = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"))
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
   "Voter Mobile OTP Service": {
@@ -291,6 +286,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const isSuspendEid = active.service === "Suspend EID To Aadhaar Service"
   
   const pucCharge = PUC_VEHICLE_FEES[vehicleType] ?? 0
+  const displayCharge = isPucApply ? pucCharge : isAadhaarRelationUpdate ? addressCharge : charge
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setValue(e.target.value.toUpperCase().slice(0, field.maxLength))
@@ -849,7 +845,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               </div>
 
               <p className="text-center text-xs text-orange-500">
-                💰 ₹{isPucApply ? pucCharge : charge} wallet se deduct ho gaye
+                💰 ₹{displayCharge} wallet se deduct ho gaye
               </p>
 
               <button
@@ -1547,7 +1543,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               ) : (
                 <button
                   onClick={handleProceed}
-                  disabled={loading || (isPucApply ? pucCharge === 0 : charge === 0)}
+                  disabled={loading || displayCharge === 0}
                   className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
                 >
                   {loading
