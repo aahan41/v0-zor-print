@@ -105,10 +105,6 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                   />
                 </div>
 
-                <span className="mb-2 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-blue-700">
-                  Manual
-                </span>
-
                 <h3 className="h-10 overflow-hidden text-sm font-extrabold text-slate-800">
                   {svc.name}
                 </h3>
@@ -128,7 +124,14 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
           ))}
         </div>
       )}
-      <ServiceModal active={active} onClose={() => setActive(null)} onSubmit={handleSubmit} serviceRate={active ? dbServices.find(s => s.name === active.service)?.rate : 0} walletBalance={balance} />
+
+      <ServiceModal
+        active={active}
+        onClose={() => setActive(null)}
+        onSubmit={handleSubmit}
+        serviceRate={active ? dbServices.find(s => s.name === active.service)?.rate : 0}
+        walletBalance={balance}
+      />
     </DashboardShell>
   )
 }
