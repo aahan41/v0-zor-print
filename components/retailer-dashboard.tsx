@@ -65,6 +65,15 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   const [walletRequests, setWalletRequests] = useState<any[]>([])
   const [complaints, setComplaints] = useState<any[]>([])
 
+
+  const totalServices = requests.length
+  const pendingServices = requests.filter((r) => (r.status ?? "").toLowerCase() === "pending").length
+  const completedServices = requests.filter((r) => (r.status ?? "").toLowerCase() === "completed").length
+  const rejectedServices = requests.filter((r) => (r.status ?? "").toLowerCase() === "rejected").length
+  const totalBalanceUsed = requests
+    .filter((r) => (r.status ?? "").toLowerCase() !== "rejected")
+    .reduce((sum, r) => sum + Number(r.charge ?? r.amount ?? 0), 0)
+
   async function loadData() {
     const { data: userData, error } = await supabase.from("users").select("*").eq("mobile", userMobile).maybeSingle()
 
@@ -264,6 +273,39 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     >
       {activePage === "services" && (
         <>
+
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <DashboardStatCard
+              label="Total Services"
+              value={totalServices}
+              sub="Applied requests"
+              className="border-blue-200 bg-blue-50 text-blue-700"
+            />
+            <DashboardStatCard
+              label="Pending"
+              value={pendingServices}
+              sub="Waiting admin"
+              className="border-yellow-200 bg-yellow-50 text-yellow-700"
+            />
+            <DashboardStatCard
+              label="Completed"
+              value={completedServices}
+              sub="Ready / delivered"
+              className="border-green-200 bg-green-50 text-green-700"
+            />
+            <DashboardStatCard
+              label="Rejected"
+              value={rejectedServices}
+              sub="Refunded / cancelled"
+              className="border-red-200 bg-red-50 text-red-700"
+            />
+            <DashboardStatCard
+              label="Balance Used"
+              value={`₹${totalBalanceUsed.toLocaleString("en-IN")}`}
+              sub="Pending + completed"
+              className="border-emerald-200 bg-emerald-50 text-emerald-700"
+            />
+          </div>
           {servicesLoading ? (
             <div className="rounded-2xl border border-orange-200 bg-white p-6 text-center font-semibold text-orange-600 shadow-sm">
               Services load ho rahi hain...
@@ -529,5 +571,26 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
         walletBalance={balance}
       />
     </DashboardShell>
+  )
+}
+
+
+function DashboardStatCard({
+  label,
+  value,
+  sub,
+  className,
+}: {
+  label: string
+  value: number | string
+  sub: string
+  className: string
+}) {
+  return (
+    <div className={`rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${className}`}>
+      <p className="text-sm font-extrabold text-gray-700">{label}</p>
+      <p className="mt-2 text-3xl font-black">{value}</p>
+      <p className="mt-1 text-xs font-semibold text-gray-500">{sub}</p>
+    </div>
   )
 }
