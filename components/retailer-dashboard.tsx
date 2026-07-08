@@ -242,19 +242,34 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     setSubmitting(true)
 
-    const { error } = await supabase.rpc("create_service_request", {
+    const { data: createdRequestId, error } = await supabase.rpc("create_service_request", {
       p_user_id: user.id,
       p_service: active.service,
       p_charge: finalCharge,
       p_details: payload?.details ?? "",
     })
 
-    setSubmitting(false)
-
     if (error) {
+      setSubmitting(false)
       alert(error.message || "Request submit nahi hui.")
       return false
     }
+
+    if (payload?.userFileUrl && createdRequestId) {
+      const { error: fileUpdateError } = await supabase
+        .from("service_requests")
+        .update({
+          user_file_name: payload.userFileName ?? "uploaded-file",
+          user_file_url: payload.userFileUrl,
+        })
+        .eq("id", createdRequestId)
+
+      if (fileUpdateError) {
+        console.error("User file URL save error:", fileUpdateError.message)
+      }
+    }
+
+    setSubmitting(false)
 
     await loadData()
     setActive(null)
