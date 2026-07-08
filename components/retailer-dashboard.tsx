@@ -188,17 +188,25 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   }
 
   async function handleSubmit(charge: number, payload: any) {
-    if (submitting) return
-    if (!user || !active) return alert("User data load nahi hua. Page refresh karo.")
+    if (submitting) return false
+
+    if (!user || !active) {
+      alert("User data load nahi hua. Page refresh karo.")
+      return false
+    }
 
     const service = dbServices.find((s) => s.name === active.service)
     const finalCharge = Number(service?.rate ?? charge ?? 0)
     const currentBalance = Number(balance ?? 0)
 
-    if (finalCharge <= 0) return alert("Service rate load nahi hua. Dobara try karo.")
+    if (finalCharge <= 0) {
+      alert("Service rate load nahi hua. Dobara try karo.")
+      return false
+    }
 
     if (currentBalance < finalCharge) {
-      return alert(`Insufficient Balance! Wallet me ₹${currentBalance} hai, service charge ₹${finalCharge} hai.`)
+      alert(`Insufficient Balance! Wallet me ₹${currentBalance} hai, service charge ₹${finalCharge} hai.`)
+      return false
     }
 
     setSubmitting(true)
@@ -207,16 +215,19 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       p_user_id: user.id,
       p_service: active.service,
       p_charge: finalCharge,
-      p_details: payload.details,
+      p_details: payload?.details ?? "",
     })
 
     setSubmitting(false)
 
-    if (error) return alert(error.message || "Request submit nahi hui.")
+    if (error) {
+      alert(error.message || "Request submit nahi hui.")
+      return false
+    }
 
-    alert("Request submit ho gayi!")
-    setActive(null)
     await loadData()
+    setActive(null)
+    return true
   }
 
   return (
@@ -369,7 +380,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                   <tbody>
                     {requests.map((r) => (
                       <tr key={r.id} className="border-b border-orange-100">
-                        <td className="p-3 font-bold text-gray-900">{r.service}</td>
+                        <td className="p-3 font-bold text-gray-900">{r.service_name}</td>
                         <td className="p-3">₹{r.charge}</td>
                         <td className="p-3 font-bold text-blue-600">{r.status}</td>
                         <td className="p-3">{r.created_at ? new Date(r.created_at).toLocaleString() : "-"}</td>
