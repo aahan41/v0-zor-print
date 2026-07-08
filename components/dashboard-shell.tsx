@@ -94,13 +94,17 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen bg-white">
-      <aside className="hidden w-64 shrink-0 border-r border-orange-200 lg:block">
+      <aside className="hidden w-56 shrink-0 border-r border-orange-200 lg:block xl:w-60">
         {SidebarContent}
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
           <aside className="absolute left-0 top-0 h-full w-64">{SidebarContent}</aside>
         </div>
       )}
@@ -125,7 +129,8 @@ export function DashboardShell({
           <div className="flex items-center gap-3">
             {typeof balance === "number" && (
               <span className="hidden items-center gap-1.5 rounded-full border border-green-300 bg-green-50 px-3 py-1.5 text-sm font-extrabold text-green-700 sm:flex">
-                <Wallet className="h-4 w-4" aria-hidden="true" />₹ {balance.toLocaleString("en-IN")}
+                <Wallet className="h-4 w-4" aria-hidden="true" />₹{" "}
+                {balance.toLocaleString("en-IN")}
               </span>
             )}
 
@@ -149,7 +154,9 @@ export function DashboardShell({
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
                 {(userName || "U").charAt(0)}
               </div>
-              <span className="hidden text-sm font-bold text-gray-900 sm:inline">{userName}</span>
+              <span className="hidden text-sm font-bold text-gray-900 sm:inline">
+                {userName}
+              </span>
             </div>
           </div>
         </header>
@@ -158,7 +165,11 @@ export function DashboardShell({
           <X />
         </button>
 
-        <main className="flex-1 overflow-x-hidden bg-white p-4 sm:p-6">{children}</main>
+        <main className="flex-1 overflow-x-auto bg-white p-3 sm:p-4">
+          <div className="mx-auto w-full max-w-[1500px] text-[13px]">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   )
