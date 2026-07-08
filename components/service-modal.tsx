@@ -297,7 +297,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   }
 
   async function handleProceed() {
-    
+    const finalCharge = isPucApply ? pucCharge : isAadhaarRelationUpdate ? addressCharge : charge
+    const currentBalance = Number(walletBalance ?? 0)
+
+    if (finalCharge <= 0) {
+      alert("Service rate load nahi hua. Dobara try karo.")
+      return
+    }
+
+    if (currentBalance < finalCharge) {
+      alert(`Insufficient Balance! Wallet me ₹${currentBalance} hai, service charge ₹${finalCharge} hai. Pehle balance add karo.`)
+      return
+    }
+
     // Aadhaar Number To PDF Logic
     if (isAadhaarToPdf) {
       if (!value.trim() || aadhaarNumber.length !== 12) {
