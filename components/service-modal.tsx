@@ -197,7 +197,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       return
     }
 
-    // Baaki services
     alert("Other services coming soon...")
   }
 
@@ -210,14 +209,14 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         </div>
 
         <div className="p-5">
-          {isEidToAadhaar || isSuspendEid ? (
+          {(isEidToAadhaar || isSuspendEid) ? (
             <div className="space-y-6">
               <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
-                ✅ Your Aadhaar has been generated. Aadhaar details may be available within 72 hours.
+                ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 72 hours.
               </div>
 
               <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4 text-center text-sm">
-                ⏳ EID To Aadhaar Service का डेटा 72 घंटे के भीतर प्राप्त हो सकता है।
+                ⏳ EID To Aadhaar Service का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-6">
