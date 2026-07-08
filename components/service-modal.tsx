@@ -430,13 +430,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
           fileName = relationDocument.name
           const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
           const filePath = `aadhaar-relation/${Date.now()}_${safeFileName}`
-          const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, relationDocument)
+          const { error: uploadError } = await supabase.storage
+            .from("documents")
+            .upload(filePath, relationDocument, {
+              upsert: true,
+              contentType: relationDocument.type || "application/octet-stream",
+            })
 
           if (uploadError) throw uploadError
 
-          const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+          const { data: urlData } = supabase.storage.from("documents").getPublicUrl(filePath)
           fileUrl = urlData.publicUrl
         } catch (err) {
+          console.error("Aadhaar relation document upload error:", err)
           setUploading(false)
           setLoading(false)
           alert("Document upload fail hua. Dobara try karein.")
@@ -546,13 +552,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       try {
         const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
         const filePath = `pan-apply/${Date.now()}_${safeFileName}`
-        const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, panApplicantPhoto)
+        const { error: uploadError } = await supabase.storage
+          .from("documents")
+          .upload(filePath, panApplicantPhoto, {
+            upsert: true,
+            contentType: panApplicantPhoto.type || "image/jpeg",
+          })
 
         if (uploadError) throw uploadError
 
-        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+        const { data: urlData } = supabase.storage.from("documents").getPublicUrl(filePath)
         fileUrl = urlData.publicUrl
       } catch (err) {
+        console.error("PAN applicant photo upload error:", err)
         setUploading(false)
         setLoading(false)
         alert("Photo upload fail hua. Dobara try karein.")
@@ -617,14 +629,22 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       const fileName = vehiclePhoto.name
 
       try {
-        const filePath = `puc/${Date.now()}_${fileName}`
-        const { error: uploadError } = await supabase.storage.from("service-uploads").upload(filePath, vehiclePhoto)
+        const safeFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_")
+        const filePath = `puc/${Date.now()}_${safeFileName}`
+
+        const { error: uploadError } = await supabase.storage
+          .from("documents")
+          .upload(filePath, vehiclePhoto, {
+            upsert: true,
+            contentType: vehiclePhoto.type || "image/jpeg",
+          })
 
         if (uploadError) throw uploadError
 
-        const { data: urlData } = supabase.storage.from("service-uploads").getPublicUrl(filePath)
+        const { data: urlData } = supabase.storage.from("documents").getPublicUrl(filePath)
         fileUrl = urlData.publicUrl
       } catch (err) {
+        console.error("PUC vehicle photo upload error:", err)
         setUploading(false)
         setLoading(false)
         alert("Vehicle photo upload fail hua. Dobara try karein.")
