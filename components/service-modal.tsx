@@ -175,6 +175,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isEidToAadhaar = active.service === "EID To Aadhaar Service"
   const isSuspendEid = active.service === "Suspend EID To Aadhaar Service"
+  const isAadhaarRelationUpdate = active.service === "Aadhaar Address Relation Update"
 
   async function handleProceed() {
     if (isEidToAadhaar || isSuspendEid) {
@@ -197,6 +198,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       return
     }
 
+    if (isAadhaarRelationUpdate) {
+      // Original logic
+      alert("Aadhaar Relation Update logic pending...")
+      return
+    }
+
     alert("Other services coming soon...")
   }
 
@@ -209,7 +216,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         </div>
 
         <div className="p-5">
-          {(isEidToAadhaar || isSuspendEid) ? (
+          {isEidToAadhaar || isSuspendEid ? (
             <div className="space-y-6">
               <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
                 ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 72 hours.
@@ -241,6 +248,92 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               <button onClick={handleProceed} className="w-full bg-green-600 text-white font-bold py-4 rounded-2xl text-lg">
                 Submit Request
               </button>
+            </div>
+          ) : isAadhaarRelationUpdate ? (
+            <div className="space-y-4 rounded-2xl border border-cyan-500/20 bg-[#10243a] p-4 text-white shadow-xl">
+              <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-cyan-100">
+                <p className="font-extrabold text-white">🛡️ Ye service OTP se hoti hai</p>
+                <p className="mt-1 text-xs leading-relaxed text-cyan-100/80">
+                  OTP aapke Aadhaar-linked mobile par jayega. Apply karne ke baad hamari team 24 ghante ke andar WhatsApp par OTP ke liye contact karegi.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-cyan-500/20 bg-[#132b45] p-4 shadow-sm">
+                <h4 className="mb-4 text-base font-extrabold text-white">Application Details</h4>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Aadhaar Number *</label>
+                    <input type="tel" value={aadhaarNumber} onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12-digit Aadhaar" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Aadhaar Linked Mobile *</label>
+                    <input type="tel" value={aadhaarLinkedMobile} onChange={(e) => setAadhaarLinkedMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="OTP isi par aayega" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Relation *</label>
+                    <select value={relationType} onChange={(e) => setRelationType(e.target.value)} className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white">
+                      <option value="">Select</option>
+                      {AADHAAR_RELATIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Relation Name — English *</label>
+                    <input value={relationNameEnglish} onChange={(e) => setRelationNameEnglish(e.target.value.toUpperCase())} placeholder="E.G. RAM KUMAR" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Relation Name — Local (हिंदी / स्थानीय) *</label>
+                    <input value={relationNameLocal} onChange={(e) => setRelationNameLocal(e.target.value)} placeholder="जैसे — राम कुमार" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Ward / House No. (Optional)</label>
+                    <input value={wardHouseNo} onChange={(e) => setWardHouseNo(e.target.value.toUpperCase())} placeholder="WARD / HOUSE NUMBER" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Village / Area *</label>
+                    <input value={villageArea} onChange={(e) => setVillageArea(e.target.value.toUpperCase())} placeholder="VILLAGE / MOHALLA" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Post *</label>
+                    <input value={postOffice} onChange={(e) => setPostOffice(e.target.value.toUpperCase())} placeholder="POST OFFICE" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">District *</label>
+                    <input value={district} onChange={(e) => setDistrict(e.target.value.toUpperCase())} placeholder="DISTRICT" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">State *</label>
+                    <input value={aadhaarState} onChange={(e) => setAadhaarState(e.target.value.toUpperCase())} placeholder="STATE" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Pincode *</label>
+                    <input type="tel" value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit pincode" className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white" />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Document Type *</label>
+                    <select value={documentType} onChange={(e) => setDocumentType(e.target.value)} className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white">
+                      <option value="">Select Document</option>
+                      {AADHAAR_DOCUMENT_TYPES.map((doc) => <option key={doc} value={doc}>{doc}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">Upload Document *</label>
+                    <input type="file" accept="image/*,.pdf" onChange={(e) => setRelationDocument(e.target.files?.[0] ?? null)} className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-2.5 text-sm text-cyan-50" />
+                  </div>
+                </div>
+              </div>
             </div>
           ) : (
             <p>Baaki services ke liye original code use karo.</p>
