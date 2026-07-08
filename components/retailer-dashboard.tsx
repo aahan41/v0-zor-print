@@ -232,11 +232,11 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       {activePage === "services" && (
         <>
           {servicesLoading ? (
-            <div className="rounded-2xl border border-cyan-500/20 bg-[#071426] p-6 text-center font-semibold text-cyan-300">
+            <div className="rounded-2xl border border-orange-200 bg-white p-6 text-center font-semibold text-orange-600 shadow-sm">
               Services load ho rahi hain...
             </div>
           ) : dbServices.length === 0 ? (
-            <div className="rounded-2xl border border-red-500/20 bg-[#071426] p-6 text-center font-semibold text-red-300">
+            <div className="rounded-2xl border border-red-200 bg-white p-6 text-center font-semibold text-red-600 shadow-sm">
               Koi active service nahi mili. Admin se service active karo.
             </div>
           ) : (
@@ -244,10 +244,10 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
               {dbServices.map((svc) => (
                 <div
                   key={svc.id}
-                  className="overflow-hidden rounded-3xl border border-cyan-500/20 bg-[#071426] text-center shadow-xl transition hover:-translate-y-1 hover:border-cyan-400"
+                  className="overflow-hidden rounded-3xl border border-orange-200 bg-white text-center shadow-md transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-lg"
                 >
                   <div className="flex flex-col items-center p-5">
-                    <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border border-cyan-500/20 bg-white p-2 shadow-lg">
+                    <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border border-orange-100 bg-white p-2 shadow-sm">
                       <img
                         src={SERVICE_IMAGES[svc.name] || "/images/aadhaar-logo.jpg"}
                         alt={svc.name}
@@ -255,19 +255,19 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                       />
                     </div>
 
-                    <h3 className="h-10 overflow-hidden text-sm font-extrabold text-white">{svc.name}</h3>
+                    <h3 className="h-10 overflow-hidden text-sm font-extrabold text-gray-900">{svc.name}</h3>
 
-                    <p className="mb-4 mt-2 text-lg font-extrabold text-cyan-300">₹{svc.rate}</p>
+                    <p className="mb-4 mt-2 text-lg font-extrabold text-green-600">₹{svc.rate}</p>
 
                     <button
                       onClick={() => setActive({ service: svc.name, category: svc.category })}
                       disabled={submitting}
-                      className="w-full rounded-xl bg-cyan-500 py-3 text-sm font-extrabold text-[#06111f] transition hover:bg-cyan-400 disabled:opacity-60"
+                      className="w-full rounded-xl bg-blue-600 py-3 text-sm font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-60"
                     >
                       Apply
                     </button>
                   </div>
-                  <div className="h-1 w-full bg-cyan-400" />
+                  <div className="h-1 w-full bg-green-500" />
                 </div>
               ))}
             </div>
@@ -276,30 +276,30 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       )}
 
       {activePage === "addbalance" && (
-        <div className="mx-auto max-w-5xl rounded-3xl border border-cyan-500/20 bg-[#071426] p-6 shadow-2xl sm:p-8">
+        <div className="mx-auto max-w-5xl rounded-3xl border border-orange-200 bg-white p-6 shadow-md sm:p-8">
           <div className="grid gap-8 lg:grid-cols-2">
             <div>
-              <h2 className="mb-6 text-3xl font-extrabold text-white">Add Wallet Balance</h2>
+              <h2 className="mb-6 text-3xl font-extrabold text-gray-900">Add Wallet Balance</h2>
 
-              <div className="mb-6 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4">
-                <p className="text-lg font-bold text-cyan-300">Current Wallet Balance</p>
-                <p className="mt-2 text-3xl font-extrabold text-white">₹{balance}</p>
+              <div className="mb-6 rounded-2xl border border-orange-200 bg-orange-50 p-4">
+                <p className="text-lg font-bold text-orange-600">Current Wallet Balance</p>
+                <p className="mt-2 text-3xl font-extrabold text-gray-900">₹{balance}</p>
               </div>
 
-              <label className="mb-2 block text-sm font-bold text-cyan-200">Amount</label>
+              <label className="mb-2 block text-sm font-bold text-gray-700">Amount</label>
               <input
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 type="number"
                 placeholder="Enter Amount"
-                className="mb-5 w-full rounded-xl border border-cyan-500/20 bg-[#0b2233] p-4 text-white outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                className="mb-5 w-full rounded-xl border border-orange-200 bg-white p-4 text-gray-900 outline-none placeholder:text-gray-400 focus:border-blue-500"
               />
 
-              <label className="mb-2 block text-sm font-bold text-cyan-200">Payment Method</label>
+              <label className="mb-2 block text-sm font-bold text-gray-700">Payment Method</label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="mb-5 w-full rounded-xl border border-cyan-500/20 bg-[#0b2233] p-4 text-white outline-none focus:border-cyan-400"
+                className="mb-5 w-full rounded-xl border border-orange-200 bg-white p-4 text-gray-900 outline-none focus:border-blue-500"
               >
                 <option>UPI</option>
                 <option>PhonePe</option>
@@ -308,38 +308,38 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                 <option>Bank Transfer</option>
               </select>
 
-              <label className="mb-2 block text-sm font-bold text-cyan-200">UTR / Transaction ID</label>
+              <label className="mb-2 block text-sm font-bold text-gray-700">UTR / Transaction ID</label>
               <input
                 value={utr}
                 onChange={(e) => setUtr(e.target.value)}
                 placeholder="Enter UTR Number"
-                className="mb-6 w-full rounded-xl border border-cyan-500/20 bg-[#0b2233] p-4 text-white outline-none placeholder:text-slate-400 focus:border-cyan-400"
+                className="mb-6 w-full rounded-xl border border-orange-200 bg-white p-4 text-gray-900 outline-none placeholder:text-gray-400 focus:border-blue-500"
               />
 
               <button
                 onClick={submitWalletRequest}
                 disabled={submitting}
-                className="w-full rounded-xl bg-cyan-500 py-4 text-lg font-extrabold text-[#06111f] transition hover:bg-cyan-400 disabled:opacity-60"
+                className="w-full rounded-xl bg-blue-600 py-4 text-lg font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-60"
               >
                 Submit Balance Request
               </button>
             </div>
 
-            <div className="rounded-3xl border border-cyan-500/20 bg-[#0b2233] p-6 sm:p-8">
-              <h3 className="mb-6 text-center text-2xl font-extrabold text-white">Scan & Pay</h3>
+            <div className="rounded-3xl border border-orange-200 bg-orange-50/40 p-6 sm:p-8">
+              <h3 className="mb-6 text-center text-2xl font-extrabold text-gray-900">Scan & Pay</h3>
 
               <img
                 src="/images/payment-qr.jpeg"
                 alt="Payment QR"
-                className="mx-auto w-72 rounded-2xl bg-white p-4 shadow-xl"
+                className="mx-auto w-72 rounded-2xl bg-white p-4 shadow-md border border-orange-100"
               />
 
-              <div className="mt-6 rounded-2xl bg-cyan-500/10 p-5">
-                <p className="text-center text-lg font-bold text-cyan-300">Scan this QR using any UPI App</p>
-                <p className="mt-3 text-center text-sm text-slate-300">
+              <div className="mt-6 rounded-2xl bg-white border border-orange-200 p-5">
+                <p className="text-center text-lg font-bold text-blue-600">Scan this QR using any UPI App</p>
+                <p className="mt-3 text-center text-sm text-gray-600">
                   PhonePe • Google Pay • Paytm • BHIM • Any Banking App
                 </p>
-                <p className="mt-5 text-center text-sm font-semibold text-yellow-300">
+                <p className="mt-5 text-center text-sm font-semibold text-orange-600">
                   Payment ke baad UTR Number zarur enter karein.
                 </p>
               </div>
@@ -350,15 +350,15 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
       {activePage === "transactions" && (
         <div className="space-y-6">
-          <div className="rounded-3xl border border-cyan-500/20 bg-[#071426] p-5 shadow-xl">
-            <h2 className="mb-4 text-xl font-extrabold text-white">Service Requests</h2>
+          <div className="rounded-3xl border border-orange-200 bg-white p-5 shadow-md">
+            <h2 className="mb-4 text-xl font-extrabold text-gray-900">Service Requests</h2>
 
             {requests.length === 0 ? (
-              <p className="text-sm font-semibold text-slate-300">Abhi koi service request nahi hai.</p>
+              <p className="text-sm font-semibold text-gray-600">Abhi koi service request nahi hai.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-200">
-                  <thead className="bg-cyan-500/10 text-cyan-300">
+                <table className="w-full text-left text-sm text-gray-700">
+                  <thead className="bg-orange-50 text-orange-700">
                     <tr>
                       <th className="p-3">Service</th>
                       <th className="p-3">Charge</th>
@@ -368,10 +368,10 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                   </thead>
                   <tbody>
                     {requests.map((r) => (
-                      <tr key={r.id} className="border-b border-cyan-500/10">
-                        <td className="p-3 font-bold text-white">{r.service}</td>
+                      <tr key={r.id} className="border-b border-orange-100">
+                        <td className="p-3 font-bold text-gray-900">{r.service}</td>
                         <td className="p-3">₹{r.charge}</td>
-                        <td className="p-3 font-bold text-cyan-300">{r.status}</td>
+                        <td className="p-3 font-bold text-blue-600">{r.status}</td>
                         <td className="p-3">{r.created_at ? new Date(r.created_at).toLocaleString() : "-"}</td>
                       </tr>
                     ))}
@@ -381,15 +381,15 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
             )}
           </div>
 
-          <div className="rounded-3xl border border-cyan-500/20 bg-[#071426] p-5 shadow-xl">
-            <h2 className="mb-4 text-xl font-extrabold text-white">Wallet Requests</h2>
+          <div className="rounded-3xl border border-orange-200 bg-white p-5 shadow-md">
+            <h2 className="mb-4 text-xl font-extrabold text-gray-900">Wallet Requests</h2>
 
             {walletRequests.length === 0 ? (
-              <p className="text-sm font-semibold text-slate-300">Abhi koi wallet request nahi hai.</p>
+              <p className="text-sm font-semibold text-gray-600">Abhi koi wallet request nahi hai.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-200">
-                  <thead className="bg-cyan-500/10 text-cyan-300">
+                <table className="w-full text-left text-sm text-gray-700">
+                  <thead className="bg-orange-50 text-orange-700">
                     <tr>
                       <th className="p-3">Amount</th>
                       <th className="p-3">Method</th>
@@ -399,11 +399,11 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                   </thead>
                   <tbody>
                     {walletRequests.map((r) => (
-                      <tr key={r.id} className="border-b border-cyan-500/10">
-                        <td className="p-3 font-bold text-white">₹{r.amount}</td>
+                      <tr key={r.id} className="border-b border-orange-100">
+                        <td className="p-3 font-bold text-gray-900">₹{r.amount}</td>
                         <td className="p-3">{r.method}</td>
                         <td className="p-3">{r.utr}</td>
-                        <td className="p-3 font-bold text-cyan-300">{r.status}</td>
+                        <td className="p-3 font-bold text-blue-600">{r.status}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -416,36 +416,36 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
       {activePage === "complaints" && (
         <div className="space-y-6">
-          <div className="max-w-xl rounded-3xl border border-cyan-500/20 bg-[#071426] p-6 shadow-xl">
-            <h2 className="mb-4 text-xl font-extrabold text-white">Submit Complaint</h2>
+          <div className="max-w-xl rounded-3xl border border-orange-200 bg-white p-6 shadow-md">
+            <h2 className="mb-4 text-xl font-extrabold text-gray-900">Submit Complaint</h2>
 
             <textarea
               value={complaint}
               onChange={(e) => setComplaint(e.target.value)}
               placeholder="Apni complaint likho..."
-              className="mb-4 min-h-32 w-full rounded-xl border border-cyan-500/20 bg-[#0b2233] p-4 text-white outline-none placeholder:text-slate-400 focus:border-cyan-400"
+              className="mb-4 min-h-32 w-full rounded-xl border border-orange-200 bg-white p-4 text-gray-900 outline-none placeholder:text-gray-400 focus:border-blue-500"
             />
 
             <button
               onClick={submitComplaint}
               disabled={submitting}
-              className="w-full rounded-xl bg-cyan-500 py-4 font-extrabold text-[#06111f] hover:bg-cyan-400 disabled:opacity-60"
+              className="w-full rounded-xl bg-blue-600 py-4 font-extrabold text-white hover:bg-blue-700 disabled:opacity-60"
             >
               Submit Complaint
             </button>
           </div>
 
-          <div className="rounded-3xl border border-cyan-500/20 bg-[#071426] p-5 shadow-xl">
-            <h2 className="mb-4 text-xl font-extrabold text-white">My Complaints</h2>
+          <div className="rounded-3xl border border-orange-200 bg-white p-5 shadow-md">
+            <h2 className="mb-4 text-xl font-extrabold text-gray-900">My Complaints</h2>
 
             {complaints.length === 0 ? (
-              <p className="text-sm font-semibold text-slate-300">Abhi koi complaint nahi hai.</p>
+              <p className="text-sm font-semibold text-gray-600">Abhi koi complaint nahi hai.</p>
             ) : (
               <div className="space-y-3">
                 {complaints.map((c) => (
-                  <div key={c.id} className="rounded-xl border border-cyan-500/20 bg-[#0b2233] p-4">
-                    <p className="font-semibold text-white">{c.message}</p>
-                    <p className="mt-2 text-sm font-bold text-cyan-300">Status: {c.status}</p>
+                  <div key={c.id} className="rounded-xl border border-orange-200 bg-orange-50/40 p-4">
+                    <p className="font-semibold text-gray-900">{c.message}</p>
+                    <p className="mt-2 text-sm font-bold text-blue-600">Status: {c.status}</p>
                   </div>
                 ))}
               </div>
@@ -455,24 +455,24 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       )}
 
       {activePage === "profile" && (
-        <div className="max-w-xl rounded-3xl border border-cyan-500/20 bg-[#071426] p-6 shadow-xl">
-          <h2 className="mb-5 text-xl font-extrabold text-white">Profile</h2>
+        <div className="max-w-xl rounded-3xl border border-orange-200 bg-white p-6 shadow-md">
+          <h2 className="mb-5 text-xl font-extrabold text-gray-900">Profile</h2>
 
-          <div className="space-y-3 text-sm text-slate-200">
+          <div className="space-y-3 text-sm text-gray-700">
             <p>
-              <b className="text-cyan-300">Name:</b> {user?.name ?? userName ?? "Retailer"}
+              <b className="text-blue-600">Name:</b> {user?.name ?? userName ?? "Retailer"}
             </p>
             <p>
-              <b className="text-cyan-300">Mobile:</b> {user?.mobile ?? userMobile}
+              <b className="text-blue-600">Mobile:</b> {user?.mobile ?? userMobile}
             </p>
             <p>
-              <b className="text-cyan-300">Retailer ID:</b> {user?.retailer_id ?? "-"}
+              <b className="text-blue-600">Retailer ID:</b> {user?.retailer_id ?? "-"}
             </p>
             <p>
-              <b className="text-cyan-300">Status:</b> {user?.status ?? "Active"}
+              <b className="text-blue-600">Status:</b> {user?.status ?? "Active"}
             </p>
             <p>
-              <b className="text-cyan-300">Wallet Balance:</b> ₹{balance}
+              <b className="text-blue-600">Wallet Balance:</b> ₹{balance}
             </p>
           </div>
         </div>
