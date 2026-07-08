@@ -62,6 +62,11 @@ const AADHAAR_DOCUMENT_TYPES = [
   "Other Address Proof",
 ]
 
+// Time options for EID form
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"))
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"))
+const SECONDS = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"))
+
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
   "Voter Mobile OTP Service": {
     label: "Voter Number (EPIC)",
@@ -167,6 +172,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const [documentType, setDocumentType] = useState("")
   const [relationDocument, setRelationDocument] = useState<File | null>(null)
 
+  // EID To Aadhaar Service States
+  const [eidNumber, setEidNumber] = useState("")
+  const [eidDate, setEidDate] = useState("")
+  const [eidTimeHH, setEidTimeHH] = useState("")
+  const [eidTimeMM, setEidTimeMM] = useState("")
+  const [eidTimeSS, setEidTimeSS] = useState("")
+
   const [uploading, setUploading] = useState(false)
 
   const charge = serviceRate ?? 0
@@ -207,6 +219,14 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       setPincode("")
       setDocumentType("")
       setRelationDocument(null)
+      
+      // Clear EID states
+      setEidNumber("")
+      setEidDate("")
+      setEidTimeHH("")
+      setEidTimeMM("")
+      setEidTimeSS("")
+
       setUploading(false)
       setLoading(false)
       setDone(false)
@@ -235,6 +255,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
   const isAadhaarRelationUpdate = active.service === "Aadhaar Address Relation Update"
+  const isEidToAadhaar = active.service === "EID To Aadhaar Service"
+  
   const pucCharge = PUC_VEHICLE_FEES[vehicleType] ?? 0
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -242,6 +264,34 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   }
 
   async function handleProceed() {
+    // EID TO AADHAAR SERVICE LOGIC
+    if (isEidToAadhaar) {
+      if (eidNumber.length !== 14 || !eidDate || !eidTimeHH || !eidTimeMM || !eidTimeSS) {
+        alert("Kripya 14-digit Enrolment Number, Date aur Time (HH, MM, SS) sahi se bharein.")
+        return
+      }
+
+      const details = [
+        `Service: EID To Aadhaar Service`,
+        `Enrolment Number: ${eidNumber}`,
+        `Date: ${eidDate}`,
+        `Time: ${eidTimeHH}:${eidTimeMM}:${eidTimeSS}`,
+      ].join("\n")
+
+      setLoading(true)
+
+      onSubmit(charge, {
+        details,
+      })
+
+      setTimeout(() => {
+        setLoading(false)
+        setDone(true)
+      }, 1500)
+
+      return
+    }
+
     if (isAadhaarRelationUpdate) {
       if (
         aadhaarNumber.length !== 12 ||
@@ -684,7 +734,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 <div className="mb-2 text-5xl">✅</div>
                 <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
                 <p className="mt-1 text-sm text-gray-500">
-                  {active.service} {isPucApply ? "" : `— ${value}`}
+                  {active.service} {isPucApply || isEidToAadhaar ? "" : `— ${value}`}
                 </p>
               </div>
 
@@ -719,6 +769,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setPincode("")
                   setDocumentType("")
                   setRelationDocument(null)
+                  setEidNumber("")
+                  setEidDate("")
+                  setEidTimeHH("")
+                  setEidTimeMM("")
+                  setEidTimeSS("")
                 }}
                 className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
               >
@@ -727,7 +782,74 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             </div>
           ) : (
             <>
-              {isAadhaarRelationUpdate ? (
+              {isEidToAadhaar ? (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm">
+                    ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 48 hours.
+                  </div>
+                  
+                  <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm">
+                    ⏳ EID To Aadhaar Service का डेटा 24 से 48 घंटे के भीतर प्राप्त हो सकता है।
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="grid grid-cols-1 gap-5">
+                      <TextInput
+                        label="Enter 14 Digit Enrolment Number *"
+                        value={eidNumber}
+                        onChange={(e) => setEidNumber(e.target.value.replace(/\D/g, "").slice(0, 14))}
+                        placeholder="14 DIGIT ENROLMENT NUMBER"
+                        type="tel"
+                      />
+
+                      <TextInput
+                        label="Select Date *"
+                        value={eidDate}
+                        onChange={(e) => setEidDate(e.target.value)}
+                        type="date"
+                      />
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Select Time *</label>
+                        <div className="flex gap-3">
+                          <select
+                            value={eidTimeHH}
+                            onChange={(e) => setEidTimeHH(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">HH</option>
+                            {HOURS.map((h) => (
+                              <option key={h} value={h}>{h}</option>
+                            ))}
+                          </select>
+                          
+                          <select
+                            value={eidTimeMM}
+                            onChange={(e) => setEidTimeMM(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">MM</option>
+                            {MINUTES.map((m) => (
+                              <option key={m} value={m}>{m}</option>
+                            ))}
+                          </select>
+
+                          <select
+                            value={eidTimeSS}
+                            onChange={(e) => setEidTimeSS(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          >
+                            <option value="">SS</option>
+                            {SECONDS.map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : isAadhaarRelationUpdate ? (
                 <div className="space-y-4 rounded-2xl border border-cyan-500/20 bg-[#10243a] p-4 text-white shadow-xl">
                   <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-cyan-100">
                     <p className="font-extrabold text-white">🛡️ Ye service OTP se hoti hai</p>
@@ -1141,7 +1263,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       />
                     </div>
                   </div>
-                </div>              ) : isVoterMobileOtp ? (
+                </div>
+              ) : isVoterMobileOtp ? (
                 <div className="space-y-4">
                   <TextInput label="Voter Number (EPIC)" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
 
