@@ -81,11 +81,20 @@ type ServiceRow = {
   id: string
   name: string
   category: string
-  rate: number
+  rate?: number | null
   charge?: number | null
   status?: string | null
-  active: boolean
+  active?: boolean | null
   created_at: string | null
+}
+
+function getServiceCharge(svc: ServiceRow) {
+  return Number(svc.charge ?? svc.rate ?? 0)
+}
+
+function isServiceActive(svc: ServiceRow) {
+  if (typeof svc.active === "boolean") return svc.active
+  return (svc.status || "Active").toLowerCase() === "active"
 }
 
 const NAV: NavItem[] = [
@@ -322,7 +331,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
   }
 
   async function toggleService(svc: ServiceRow) {
-    const nextActive = !svc.active
+    const nextActive = !isServiceActive(svc)
 
     const { error } = await supabase
       .from("services")
@@ -337,7 +346,7 @@ export function AdminDashboard({ userName }: { userName: string }) {
       return
     }
 
-    setToast(svc.active ? "Service deactivated" : "Service activated")
+    setToast(isServiceActive(svc) ? "Service deactivated" : "Service activated")
     await loadData()
   }
 
@@ -639,7 +648,7 @@ function ServicesTable({
     setEditId(svc.id)
     setEditName(svc.name)
     setEditCategory(svc.category)
-    setEditRate(String(svc.rate))
+    setEditRate(String(getServiceCharge(svc)))
   }
 
   function saveEdit() {
@@ -673,11 +682,11 @@ function ServicesTable({
               </td>
 
               <td className="px-4 py-3">
-                {editId === svc.id ? <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="w-24 rounded border px-2 py-1 text-sm" /> : <span className="font-semibold text-blue-700">₹{svc.rate}</span>}
+                {editId === svc.id ? <input type="number" value={editRate} onChange={(e) => setEditRate(e.target.value)} className="w-24 rounded border px-2 py-1 text-sm" /> : <span className="font-semibold text-blue-700">₹{getServiceCharge(svc)}</span>}
               </td>
 
               <td className="px-4 py-3">
-                <StatusPill text={svc.active ? "Active" : "Inactive"} ok={svc.active} />
+                <StatusPill text={isServiceActive(svc) ? "Active" : "Inactive"} ok={isServiceActive(svc)} />
               </td>
 
               <td className="px-4 py-3">
@@ -692,8 +701,8 @@ function ServicesTable({
                     </button>
                   )}
 
-                  <button onClick={() => onToggle(svc)} className={`rounded px-2 py-1 text-xs font-bold text-white ${svc.active ? "bg-amber-500" : "bg-emerald-600"}`}>
-                    {svc.active ? "Deactivate" : "Activate"}
+                  <button onClick={() => onToggle(svc)} className={`rounded px-2 py-1 text-xs font-bold text-white ${isServiceActive(svc) ? "bg-amber-500" : "bg-emerald-600"}`}>
+                    {isServiceActive(svc) ? "Deactivate" : "Activate"}
                   </button>
 
                   <button onClick={() => onDelete(svc.id)} className="inline-flex items-center gap-1 rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
