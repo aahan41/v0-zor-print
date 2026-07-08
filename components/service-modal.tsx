@@ -292,6 +292,28 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
     setValue(e.target.value.toUpperCase().slice(0, field.maxLength))
   }
 
+  async function submitRequest(amount: number, payload: ServiceSubmitPayload) {
+    setLoading(true)
+
+    try {
+      const ok = await onSubmit(amount, payload)
+
+      if (ok === false) {
+        setLoading(false)
+        return false
+      }
+
+      setLoading(false)
+      setDone(true)
+      return true
+    } catch (err) {
+      console.error("Service submit error:", err)
+      setLoading(false)
+      alert("Request submit nahi hui. Dobara try karo.")
+      return false
+    }
+  }
+
   async function handleProceed() {
     const finalCharge = isPucApply ? pucCharge : isAadhaarRelationUpdate ? addressCharge : charge
     const currentBalance = Number(walletBalance ?? 0)
@@ -318,9 +340,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Aadhaar Number: ${aadhaarNumber}`,
       ].join("\n")
 
-      setLoading(true)
-      onSubmit(charge, { details })
-      setTimeout(() => { setLoading(false); setDone(true) }, 1500)
+      await submitRequest(charge, { details })
       return
     }
 
@@ -342,9 +362,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Time: ${eid.timeFormatted}`,
       ].join("\n")
 
-      setLoading(true)
-      onSubmit(charge, { details })
-      setTimeout(() => { setLoading(false); setDone(true) }, 1500)
+      await submitRequest(charge, { details })
       return
     }
 
@@ -366,16 +384,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Time: ${eid.timeFormatted}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -452,18 +463,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Document Type: ${isWithDocument ? documentType : "Without Document"}`,
       ].join("\n")
 
-      onSubmit(addressCharge, {
+      await submitRequest(addressCharge, {
         details,
         mobile: aadhaarLinkedMobile,
         stateName: aadhaarState,
         userFileName: fileName,
         userFileUrl: fileUrl,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -480,17 +486,10 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Mobile Number: ${mobile}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
         mobile,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -506,16 +505,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Voter Number (EPIC): ${value}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -532,16 +524,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `PAN Number: ${panNumber.toUpperCase()}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -586,18 +571,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Email ID: ${emailId}`,
       ].join("\n")
 
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
         dob,
         mobile,
         userFileName: fileName,
         userFileUrl: fileUrl,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -616,17 +596,10 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Aadhaar Name: ${aadhaarName}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
         mobile,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -668,17 +641,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Mobile Number: ${mobile}`,
       ].join("\n")
 
-      onSubmit(pucCharge, {
+      await submitRequest(pucCharge, {
         details,
         mobile,
         userFileName: fileName,
         userFileUrl: fileUrl,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -714,18 +682,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Date of Issue Same as Registration: ${sameIssueDate ? "Yes" : "No"}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
         dob,
         stateName: "Delhi (MCD)",
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -742,17 +703,10 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `State: ${stateName}`,
       ].join("\n")
 
-      setLoading(true)
-
-      onSubmit(charge, {
+      await submitRequest(charge, {
         details,
         stateName,
       })
-
-      setTimeout(() => {
-        setLoading(false)
-        setDone(true)
-      }, 1500)
 
       return
     }
@@ -767,20 +721,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       return
     }
 
-    setLoading(true)
-
-    onSubmit(charge, {
+    await submitRequest(charge, {
       details: value,
       dob,
       password,
       mobile,
       stateName,
     })
-
-    setTimeout(() => {
-      setLoading(false)
-      setDone(true)
-    }, 1500)
   }
 
   // Header background color dynamic logic
