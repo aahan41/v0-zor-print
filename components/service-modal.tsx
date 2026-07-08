@@ -206,6 +206,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
   const charge = serviceRate ?? 0
 
+  const addressCharge =
+    addressUpdateType === "with_document"
+      ? 300
+      : addressUpdateType === "without_document"
+        ? 450
+        : 0
+
   useEffect(() => {
     if (active) {
       setValue("")
@@ -437,7 +444,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Document Type: ${isWithDocument ? documentType : "Without Document"}`,
       ].join("\n")
 
-      onSubmit(charge, {
+      onSubmit(addressCharge, {
         details,
         mobile: aadhaarLinkedMobile,
         stateName: aadhaarState,
@@ -1484,6 +1491,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 <span className="font-extrabold text-yellow-900">
                   {isPucApply ? (
                     pucCharge > 0 ? `₹${pucCharge}` : <span className="text-xs text-yellow-700">Vehicle type select karein</span>
+                  ) : isAadhaarRelationUpdate ? (
+                    addressCharge > 0 ? `₹${addressCharge}` : <span className="text-xs text-yellow-700">Type select karein</span>
                   ) : charge > 0 ? (
                     `₹${charge}`
                   ) : (
@@ -1550,7 +1559,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                             : isVoterMobileOtp
                               ? `Submit Request (₹${charge})`
                               : isAadhaarRelationUpdate
-                                ? `Apply Now — ₹${charge}`
+                                ? `Apply Now — ₹${addressCharge}`
                                 : `Proceed → (₹${charge})`}
                 </button>
               )}
