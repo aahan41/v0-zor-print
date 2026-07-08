@@ -786,12 +786,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   // Header background color dynamic logic
   const headerBgColor = 
     isAadhaarToPdf || isSuspendEid 
-    ? "bg-[#0ea5e9]" // Light blue for new services
-    : "bg-gradient-to-r from-blue-700 to-sky-500"
+    ? "bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400" // Premium orange theme
+    : "bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400"
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-orange-950/45 p-4 backdrop-blur-sm"
       onClick={(e: React.MouseEvent) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -799,7 +799,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       aria-modal="true"
       aria-labelledby="service-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-orange-200 bg-white shadow-2xl shadow-orange-200/40">
         <div className={`flex items-start justify-between ${headerBgColor} px-6 py-4 text-white`}>
           <div className="flex items-center gap-3">
             {isDelhiMCDBirth && (
@@ -811,7 +811,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             )}
 
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{active.category}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/85">{active.category}</p>
               <h3 id="service-modal-title" className="mt-0.5 text-xl font-extrabold">
                 {isDelhiMCDBirth
                   ? "Delhi MCD Birth Certificate Form"
@@ -824,7 +824,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             </div>
           </div>
 
-          <button onClick={onClose} aria-label="Close" className="text-white/80 hover:text-white">
+          <button onClick={onClose} aria-label="Close" className="rounded-full bg-white/15 p-1 text-white/90 transition hover:bg-white/25 hover:text-white">
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -834,13 +834,13 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             <div className="space-y-4">
               <div className="py-4 text-center">
                 <div className="mb-2 text-5xl">✅</div>
-                <p className="text-lg font-bold text-gray-800">Request Submit Ho Gayi!</p>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="text-lg font-bold text-slate-900">Request Submit Ho Gayi!</p>
+                <p className="mt-1 text-sm text-slate-500">
                   {active.service} {isPucApply || isEidToAadhaar || isAadhaarToPdf || isSuspendEid ? "" : `— ${value}`}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center text-sm text-blue-700">
+              <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-center text-sm text-orange-700">
                 ⏳ Admin PDF upload karega — Transaction Report mein Download button dikhega
               </div>
 
@@ -878,7 +878,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   setEidTimeMM("")
                   setEidTimeSS("")
                 }}
-                className="w-full rounded-xl border border-blue-200 py-2.5 text-sm text-blue-600 transition hover:bg-blue-50"
+                className="w-full rounded-xl border border-orange-200 py-2.5 text-sm font-semibold text-orange-600 transition hover:bg-orange-50"
               >
                 🔄 Doosra request karein
               </button>
@@ -887,7 +887,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
             <>
               {isAadhaarToPdf ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800 shadow-sm text-center">
+                  <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-medium text-orange-800 shadow-sm text-center">
                     Aadhaar PDF service available. PDF data may take 24 to 72 hours.
                   </div>
                   
@@ -895,7 +895,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     Aadhaar Number To PDF Request ka data 24 से 72 ghante ke andar mil sakta hai.
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
                     <div className="grid grid-cols-1 gap-5">
                       <TextInput
                         label="Enter Full Name"
@@ -929,7 +929,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     ⏳ डेटा प्राप्त होने में 24 घंटे से 72 घंटे तक का समय लग सकता है। कृपया धैर्य रखें और बार-बार अनुरोध न करें।
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
                     <div className="grid grid-cols-1 gap-5">
                       <TextInput
                         label="Enter Name"
@@ -950,7 +950,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : isEidToAadhaar ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm text-center">
+                  <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800 shadow-sm text-center">
                     ✅ Your Aadhaar has been generated. Aadhaar details may be available within 24 to 72 hours.
                   </div>
 
@@ -958,7 +958,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     ⏳ EID To Aadhaar Service का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
                     <div className="grid grid-cols-1 gap-5">
                       <TextInput
                         label="Enter Name"
@@ -979,19 +979,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : isAadhaarRelationUpdate ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 shadow-sm">
+                  <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800 shadow-sm">
                     <p className="font-bold">🛡️ Ye service OTP se hoti hai</p>
                     <p className="mt-1 text-xs">
                       OTP aapke Aadhaar-linked mobile par jayega. Apply karne ke baad hamari team 24 ghante ke andar WhatsApp par OTP ke liye contact karegi.
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h4 className="mb-4 text-sm font-bold text-slate-800">Application Details</h4>
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
+                    <h4 className="mb-4 text-sm font-bold text-slate-900">Application Details</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Address Update Type *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Address Update Type *</label>
                         <select
                           value={addressUpdateType}
                           onChange={(e) => {
@@ -1001,7 +1001,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                               setRelationDocument(null)
                             }
                           }}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         >
                           <option value="">Select Type</option>
                           <option value="with_document">Address Update With Document</option>
@@ -1026,11 +1026,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       />
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Relation *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Relation *</label>
                         <select
                           value={relationType}
                           onChange={(e) => setRelationType(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         >
                           <option value="">Select</option>
                           {AADHAAR_RELATIONS.map((r) => (
@@ -1101,11 +1101,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       {addressUpdateType === "with_document" && (
                         <>
                           <div>
-                            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Document Type *</label>
+                            <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Document Type *</label>
                             <select
                               value={documentType}
                               onChange={(e) => setDocumentType(e.target.value)}
-                              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                              className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                             >
                               <option value="">Select Document</option>
                               {AADHAAR_DOCUMENT_TYPES.map((doc) => (
@@ -1117,35 +1117,35 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                           </div>
 
                           <div>
-                            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Upload Document *</label>
+                            <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Upload Document *</label>
                             <input
                               type="file"
                               accept="image/*,.pdf"
                               onChange={(e) => setRelationDocument(e.target.files?.[0] ?? null)}
-                              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                              className="w-full rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                             />
                           </div>
                         </>
                       )}
                     </div>
 
-                    <div className="mt-4 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-xs font-semibold text-yellow-800">
+                    <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs font-semibold text-orange-800">
                       ⚠️ Manual service hai. Address aur relation details sahi bharein. With Document select karne par clear document upload karein. Galat details par request reject ho sakti hai.
                     </div>
                   </div>
                 </div>
               ) : isPucApply ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h4 className="mb-4 text-sm font-bold text-slate-800">🚗 PUC Certificate Apply</h4>
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
+                    <h4 className="mb-4 text-sm font-bold text-slate-900">🚗 PUC Certificate Apply</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Vehicle Type *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Vehicle Type *</label>
                         <select
                           value={vehicleType}
                           onChange={(e) => setVehicleType(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         >
                           <option value="">Select Vehicle Type</option>
                           <option value="Bike (2 Wheeler)">Bike (2 Wheeler) - ₹100</option>
@@ -1155,11 +1155,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Fuel Type *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Fuel Type *</label>
                         <select
                           value={fuelType}
                           onChange={(e) => setFuelType(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         >
                           <option value="">Select Fuel</option>
                           {FUEL_TYPES.map((f) => (
@@ -1186,20 +1186,20 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       />
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Vehicle Photo *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Vehicle Photo *</label>
                         <input
                           type="file"
                           accept="image/*"
                           onChange={(e) => setVehiclePhoto(e.target.files?.[0] ?? null)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         />
                       </div>
                     </div>
                   </div>
                 </div>
               ) : isDelhiMCDBirth ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="mb-4 text-sm font-bold text-slate-800">📝 MCD Birth Certificate Form</h4>
+                <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
+                  <h4 className="mb-4 text-sm font-bold text-slate-900">📝 MCD Birth Certificate Form</h4>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <TextInput
@@ -1210,11 +1210,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     />
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">लिंग / Gender *</label>
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">लिंग / Gender *</label>
                       <select
                         value={gender}
                         onChange={(e) => setGender(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                       >
                         <option value="">Select Gender</option>
                         <option value="Male">पुरुष / MALE</option>
@@ -1252,8 +1252,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     />
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State</label>
-                      <div className="inline-flex rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700">
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">State</label>
+                      <div className="inline-flex rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-orange-700">
                         📍 Delhi (MCD)
                       </div>
                     </div>
@@ -1296,12 +1296,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : isLLExamPass ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700">
+                  <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700">
                     Service Charge: ₹{charge}
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h4 className="mb-4 text-sm font-bold text-slate-800">LL Exam — Application Details</h4>
+                  <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
+                    <h4 className="mb-4 text-sm font-bold text-slate-900">LL Exam — Application Details</h4>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <TextInput label="Application Number *" value={value} onChange={handleChange} placeholder="Application No." />
@@ -1316,11 +1316,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                       />
 
                       <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">State / UT *</label>
+                        <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">State / UT *</label>
                         <select
                           value={stateName}
                           onChange={(e) => setStateName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                         >
                           <option value="">-- State Select Karein --</option>
                           {INDIAN_STATES.map((state) => (
@@ -1367,8 +1367,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   />
                 </div>
               ) : isPanApplyByUid ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <h4 className="mb-4 text-sm font-bold text-slate-800">🪪 PAN Apply By UID</h4>
+                <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
+                  <h4 className="mb-4 text-sm font-bold text-slate-900">🪪 PAN Apply By UID</h4>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <TextInput
@@ -1389,11 +1389,11 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     <TextInput label="Date of Birth *" value={dob} onChange={(e) => setDob(e.target.value)} type="date" />
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Gender *</label>
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Gender *</label>
                       <select
                         value={gender}
                         onChange={(e) => setGender(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                       >
                         <option value="">Select Gender</option>
                         <option value="Male">MALE</option>
@@ -1419,12 +1419,12 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     />
 
                     <div className="md:col-span-2">
-                      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">Photo *</label>
+                      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">Photo *</label>
                       <input
                         type="file"
                         accept="image/*"
                         onChange={(e) => setPanApplicantPhoto(e.target.files?.[0] ?? null)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                       />
                     </div>
                   </div>
@@ -1458,7 +1458,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : (
                 <>
-                  <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  <label htmlFor="modal-field" className="mb-1.5 block text-sm font-semibold text-slate-900">
                     {field.label}
                   </label>
 
@@ -1468,18 +1468,18 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                     onChange={handleChange}
                     type="text"
                     placeholder={field.placeholder}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                   />
 
                   {isVoterPdfOriginal && (
                     <div className="mt-4">
-                      <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-900">
                         State
                       </label>
                       <select
                         value={stateName}
                         onChange={(e) => setStateName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                       >
                         <option value="">-- State Select Karein --</option>
                         {INDIAN_STATES.map((state) => (
@@ -1494,17 +1494,17 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
               )}
 
               {/* Service Charge logic for visual display based on the selected service */}
-              <div className="mt-5 flex items-center justify-between rounded-xl border border-yellow-200 bg-[#fef9c3] px-4 py-3">
-                <span className="text-sm font-medium text-yellow-800">Service Charge</span>
-                <span className="font-extrabold text-yellow-900">
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
+                <span className="text-sm font-medium text-slate-700">Service Charge</span>
+                <span className="font-extrabold text-green-600">
                   {isPucApply ? (
-                    pucCharge > 0 ? `₹${pucCharge}` : <span className="text-xs text-yellow-700">Vehicle type select karein</span>
+                    pucCharge > 0 ? `₹${pucCharge}` : <span className="text-xs text-orange-700">Vehicle type select karein</span>
                   ) : isAadhaarRelationUpdate ? (
-                    addressCharge > 0 ? `₹${addressCharge}` : <span className="text-xs text-yellow-700">Type select karein</span>
+                    addressCharge > 0 ? `₹${addressCharge}` : <span className="text-xs text-orange-700">Type select karein</span>
                   ) : charge > 0 ? (
                     `₹${charge}`
                   ) : (
-                    <span className="text-xs text-yellow-700">Rate load ho raha hai...</span>
+                    <span className="text-xs text-orange-700">Rate load ho raha hai...</span>
                   )}
                 </span>
               </div>
@@ -1515,7 +1515,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   <button
                     onClick={handleProceed}
                     disabled={loading || charge === 0}
-                    className="w-full rounded-md bg-[#16a34a] py-3 text-sm font-bold text-white transition hover:bg-[#15803d] disabled:opacity-60"
+                    className="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition hover:bg-blue-700 disabled:opacity-60"
                   >
                     {loading ? "Processing..." : "Submit Request"}
                   </button>
@@ -1544,7 +1544,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 <button
                   onClick={handleProceed}
                   disabled={loading || displayCharge === 0}
-                  className="mt-5 w-full rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:opacity-90 active:scale-[.98] disabled:opacity-60"
+                  className="mt-5 w-full rounded-xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/25 transition hover:bg-blue-700 active:scale-[.98] disabled:opacity-60"
                 >
                   {loading
                     ? uploading
@@ -1598,13 +1598,13 @@ function DarkTextInput({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">{label}</label>
+      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">{label}</label>
       <input
         value={value}
         onChange={onChange}
         type={type}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm uppercase text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
+        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm uppercase text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
       />
     </div>
   )
@@ -1623,11 +1623,11 @@ function DarkSelect({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-bold uppercase text-cyan-100/70">{label}</label>
+      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">{label}</label>
       <select
         value={value}
         onChange={onChange}
-        className="w-full rounded-xl border border-cyan-400/10 bg-[#081827] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-4 focus:ring-cyan-500/20"
+        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
       >
         {children}
       </select>
@@ -1650,13 +1650,13 @@ function TextInput({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500">{label}</label>
+      <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">{label}</label>
       <input
         value={value}
         onChange={onChange}
         type={type}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+        className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm uppercase outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
       />
     </div>
   )
