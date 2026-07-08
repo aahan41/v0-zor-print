@@ -174,16 +174,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
   const field = SERVICE_FIELDS[active.service] ?? DEFAULT_FIELD
   const isEidToAadhaar = active.service === "EID To Aadhaar Service"
+  const isSuspendEid = active.service === "Suspend EID To Aadhaar Service"
 
   async function handleProceed() {
-    if (isEidToAadhaar) {
+    if (isEidToAadhaar || isSuspendEid) {
       if (!value.trim() || eidNumber.length !== 14) {
         alert("Kripya Name aur 14-digit Enrolment Number sahi se bharein.")
         return
       }
 
+      const serviceName = isSuspendEid ? "Suspend EID To Aadhaar Service" : "EID To Aadhaar Service"
+
       const details = [
-        `Service: EID To Aadhaar Service`,
+        `Service: ${serviceName}`,
         `Name: ${value}`,
         `Enrolment Number: ${eidNumber}`,
       ].join("\n")
@@ -194,6 +197,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       return
     }
 
+    // Baaki services
     alert("Other services coming soon...")
   }
 
@@ -206,7 +210,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         </div>
 
         <div className="p-5">
-          {isEidToAadhaar ? (
+          {isEidToAadhaar || isSuspendEid ? (
             <div className="space-y-6">
               <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
                 ✅ Your Aadhaar has been generated. Aadhaar details may be available within 72 hours.
