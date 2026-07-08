@@ -51,7 +51,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   async function loadServices() {
     setServicesLoading(true)
     const { data } = await supabase.from("services").select("*").eq("active", true)
-    
+
     const hardcodedServices: DbService[] = [
       { id: "pdf-1", name: "Aadhaar Number To PDF", category: "Aadhaar Services", rate: 600, active: true },
       { id: "eid-1", name: "EID To Aadhaar Service", category: "Aadhaar Services", rate: 500, active: true },
@@ -62,7 +62,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     hardcodedServices.forEach(hs => {
       if (!finalServices.find(s => s.name === hs.name)) finalServices.push(hs)
     })
-    
+
     setDbServices(finalServices)
     setServicesLoading(false)
   }
@@ -92,11 +92,13 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       {activePage === "services" && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {dbServices.map((svc) => (
-            <div key={svc.id} className="bg-[#2a1725] p-4 rounded-2xl border border-cyan-500/30 text-center flex flex-col items-center">
-              <img src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"} alt={svc.name} className="h-20 w-20 object-contain mb-3" />
+            <div key={svc.id} className="bg-[#181426] p-4 rounded-2xl border border-[#332C48] text-center flex flex-col items-center transition hover:-translate-y-0.5 hover:shadow-lg">
+              <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-xl bg-white p-2">
+                <img src={SERVICE_IMAGES[svc.name] || "/images/voter-services.jpg"} alt={svc.name} className="h-full w-full object-contain" />
+              </div>
               <h3 className="text-white font-bold text-sm h-10 overflow-hidden">{svc.name}</h3>
-              <p className="text-cyan-400 font-bold mb-3">₹{svc.rate}</p>
-              <button onClick={() => setActive({ service: svc.name, category: svc.category })} className="w-full bg-cyan-500 py-2 rounded-lg text-white font-bold">Apply</button>
+              <p className="text-[#1FB6D4] font-bold mb-3">₹{svc.rate}</p>
+              <button onClick={() => setActive({ service: svc.name, category: svc.category })} className="w-full bg-[#1FB6D4] py-2 rounded-lg text-white font-bold transition hover:bg-[#0E8FA8]">Apply</button>
             </div>
           ))}
         </div>
