@@ -942,7 +942,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   </div>
                   
                   <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
-                    ⏳ EID To Aadhaar Service का डेटा 24 से 48 घंटे के भीतर प्राप्त हो सकता है।
+                    ⏳ EID To Aadhaar Service का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
