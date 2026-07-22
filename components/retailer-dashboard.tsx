@@ -452,166 +452,183 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       )}
 
       {activePage === "farmer-service" && (
-        <div className="space-y-6">
-          <section className="relative overflow-hidden rounded-3xl border border-green-400/30 bg-gradient-to-r from-green-800 via-green-700 to-green-500 p-6 text-white shadow-xl sm:p-8">
-            <div className="pointer-events-none absolute inset-0 opacity-10">
-              <div className="absolute -right-10 bottom-0 text-[180px] leading-none">🌾</div>
-              <div className="absolute right-44 top-6 text-7xl">🚜</div>
+        <section className="space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl shadow-orange-200/40">
+            <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-orange-400 px-6 py-5 text-white">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-white p-2 shadow-lg">
+                    <img
+                      src="/images/farmer-services.jpg"
+                      alt="Farmer Services"
+                      className="h-full w-full rounded-xl object-contain"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-white/85">
+                      Farmer Services
+                    </p>
+                    <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                      Farmer Services
+                    </h2>
+                    <p className="mt-1 text-sm font-semibold text-white/90">
+                      All-State AgriStack Farmer Card / Farmer PDF Service
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur-sm">
+                        <Rocket className="h-3.5 w-3.5" />
+                        Instant Request
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur-sm">
+                        <MapPin className="h-3.5 w-3.5" />
+                        All India States
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3 py-1.5 text-xs font-bold backdrop-blur-sm">
+                        <Download className="h-3.5 w-3.5" />
+                        Direct Download
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActivePage("reports")}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/15 px-5 py-3 text-sm font-bold text-white shadow-sm backdrop-blur-sm transition hover:bg-white/25"
+                >
+                  <FileText className="h-4 w-4" />
+                  My Records
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActivePage("services")}
+                className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-white/95 transition hover:text-white"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Services
+              </button>
             </div>
 
-            <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-3xl bg-white p-3 shadow-lg">
-                  <img
-                    src="/images/farmer-services.jpg"
-                    alt="Farmer Services"
-                    className="h-full w-full rounded-2xl object-contain"
+            <div className="space-y-5 bg-white p-5 sm:p-6">
+              <div className="flex flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+                    <BadgeIndianRupee className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-orange-600">
+                      Wallet Balance
+                    </p>
+                    <p className="text-lg font-extrabold text-slate-900">₹{balance}</p>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center justify-center rounded-full bg-green-600 px-4 py-2 text-sm font-extrabold text-white shadow-sm">
+                  Fee: ₹{farmerFee}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">
+                    Aadhaar Number *
+                  </label>
+                  <input
+                    type="tel"
+                    value={farmerAadhaar}
+                    onChange={(e) =>
+                      setFarmerAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))
+                    }
+                    placeholder="Enter 12 digit Aadhaar"
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
                   />
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Sirf 12 digit Aadhaar number dalo, spaces ya dashes nahi.
+                  </p>
                 </div>
 
                 <div>
-                  <div className="mb-2 flex items-center gap-3">
-                    <Sprout className="h-8 w-8 text-lime-300" />
-                    <h1 className="text-3xl font-black sm:text-4xl">Farmer Services</h1>
-                  </div>
-
-                  <p className="text-sm font-semibold text-green-50 sm:text-base">
-                    All-State AgriStack Farmer Card / Farmer PDF Service
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-orange-600">
+                    State / राज्य *
+                  </label>
+                  <select
+                    value={farmerState}
+                    onChange={(e) => setFarmerState(e.target.value)}
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20"
+                  >
+                    <option value="">— Select State —</option>
+                    <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                    <option value="Andhra Pradesh">Andhra Pradesh</option>
+                    <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                    <option value="Assam">Assam</option>
+                    <option value="Bihar">Bihar</option>
+                    <option value="Chandigarh">Chandigarh</option>
+                    <option value="Chhattisgarh">Chhattisgarh</option>
+                    <option value="Dadra and Nagar Haveli and Daman and Diu">
+                      Dadra and Nagar Haveli and Daman and Diu
+                    </option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="Goa">Goa</option>
+                    <option value="Gujarat">Gujarat</option>
+                    <option value="Haryana">Haryana</option>
+                    <option value="Himachal Pradesh">Himachal Pradesh</option>
+                    <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                    <option value="Jharkhand">Jharkhand</option>
+                    <option value="Karnataka">Karnataka</option>
+                    <option value="Kerala">Kerala</option>
+                    <option value="Ladakh">Ladakh</option>
+                    <option value="Lakshadweep">Lakshadweep</option>
+                    <option value="Madhya Pradesh">Madhya Pradesh</option>
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Manipur">Manipur</option>
+                    <option value="Meghalaya">Meghalaya</option>
+                    <option value="Mizoram">Mizoram</option>
+                    <option value="Nagaland">Nagaland</option>
+                    <option value="Odisha">Odisha</option>
+                    <option value="Puducherry">Puducherry</option>
+                    <option value="Punjab">Punjab</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                    <option value="Sikkim">Sikkim</option>
+                    <option value="Tamil Nadu">Tamil Nadu</option>
+                    <option value="Telangana">Telangana</option>
+                    <option value="Tripura">Tripura</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                    <option value="Uttarakhand">Uttarakhand</option>
+                    <option value="West Bengal">West Bengal</option>
+                  </select>
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Aadhaar registered state select karo.
                   </p>
-
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm font-extrabold backdrop-blur">
-                      <Rocket className="h-4 w-4" /> Instant Request
-                    </span>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm font-extrabold backdrop-blur">
-                      <MapPin className="h-4 w-4" /> All India States
-                    </span>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm font-extrabold backdrop-blur">
-                      <Download className="h-4 w-4" /> Direct Download
-                    </span>
-                  </div>
                 </div>
               </div>
 
               <button
                 type="button"
-                onClick={() => setActivePage("transactions")}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/30 bg-green-950/35 px-5 py-4 font-extrabold shadow-lg backdrop-blur transition hover:bg-green-950/50"
+                onClick={submitFarmerService}
+                disabled={submitting || !farmerService}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <FileText className="h-5 w-5" />
-                My Records
+                <Rocket className="h-4 w-4" />
+                {submitting
+                  ? "Request Submit Ho Rahi Hai..."
+                  : `Generate Farmer PDF — Pay ₹${farmerFee}`}
               </button>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setActivePage("services")}
-              className="relative z-10 mt-5 inline-flex items-center gap-2 font-bold text-green-100 transition hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Services
-            </button>
-          </section>
-
-          <section className="rounded-3xl border border-slate-700 bg-slate-950 p-5 text-white shadow-xl sm:p-7">
-            <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-green-500/30 bg-slate-900 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-yellow-400/10">
-                  <BadgeIndianRupee className="h-6 w-6 text-yellow-400" />
-                </div>
-                <p className="text-xl font-extrabold">
-                  Wallet: <span className="text-green-400">₹{balance.toLocaleString("en-IN")}</span>
-                </p>
-              </div>
-
-              <span className="w-fit rounded-full bg-green-600 px-5 py-2 text-lg font-black text-white shadow">
-                Fee: ₹{farmerFee}
-              </span>
-            </div>
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-extrabold text-slate-200">
-                  Aadhaar Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  value={farmerAadhaar}
-                  onChange={(e) => setFarmerAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                  inputMode="numeric"
-                  placeholder="Enter 12 digit Aadhaar"
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-4 text-white outline-none placeholder:text-slate-500 focus:border-green-500"
-                />
-                <p className="mt-2 text-xs font-semibold text-slate-400">
-                  Sirf 12 digit Aadhaar number dalo (no spaces / dashes)
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-extrabold text-slate-200">
-                  State / राज्य <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={farmerState}
-                  onChange={(e) => setFarmerState(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-4 text-white outline-none focus:border-green-500"
-                >
-                  <option value="">— Select State —</option>
-                  <option>Andhra Pradesh</option>
-                  <option>Arunachal Pradesh</option>
-                  <option>Assam</option>
-                  <option>Bihar</option>
-                  <option>Chhattisgarh</option>
-                  <option>Goa</option>
-                  <option>Gujarat</option>
-                  <option>Haryana</option>
-                  <option>Himachal Pradesh</option>
-                  <option>Jharkhand</option>
-                  <option>Karnataka</option>
-                  <option>Kerala</option>
-                  <option>Madhya Pradesh</option>
-                  <option>Maharashtra</option>
-                  <option>Manipur</option>
-                  <option>Meghalaya</option>
-                  <option>Mizoram</option>
-                  <option>Nagaland</option>
-                  <option>Odisha</option>
-                  <option>Punjab</option>
-                  <option>Rajasthan</option>
-                  <option>Sikkim</option>
-                  <option>Tamil Nadu</option>
-                  <option>Telangana</option>
-                  <option>Tripura</option>
-                  <option>Uttar Pradesh</option>
-                  <option>Uttarakhand</option>
-                  <option>West Bengal</option>
-                  <option>Delhi</option>
-                  <option>Jammu and Kashmir</option>
-                  <option>Ladakh</option>
-                </select>
-                <p className="mt-2 text-xs font-semibold text-slate-400">Aadhaar registered state select karo</p>
+              <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs leading-5 text-orange-800">
+                <span className="font-extrabold">Process:</span> Aadhaar aur State select karke
+                submit karo. Request admin panel me jayegi aur wallet se ₹{farmerFee} deduct
+                hoga. Admin PDF upload karke complete karega. PDF Transaction Report ke
+                Download section me mil jayegi. Rejected request par refund existing portal
+                rules ke hisab se hoga.
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={submitFarmerService}
-              disabled={submitting}
-              className="mt-6 flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-green-700 to-green-500 px-5 py-4 text-lg font-black text-white shadow-lg transition hover:from-green-600 hover:to-green-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Rocket className="h-5 w-5" />
-              {submitting ? "Submitting..." : `Generate Farmer PDF — Pay ₹${farmerFee}`}
-            </button>
-
-            <div className="mt-5 rounded-2xl border border-blue-500/30 bg-blue-950/35 p-4 text-sm leading-6 text-slate-300">
-              <span className="font-extrabold text-sky-400">Process:</span> Aadhaar + State select karke submit karo.
-              Request admin panel me jayegi aur wallet se ₹{farmerFee} deduct hoga. Admin PDF upload karke complete
-              karega, phir PDF Transaction Report ke Download section me mil jayegi. Rejected request par refund
-              process existing portal rules ke hisab se hoga.
-            </div>
-          </section>
-        </div>
+          </div>
+        </section>
       )}
-
 
       {activePage === "addbalance" && (
         <div className="mx-auto max-w-5xl rounded-3xl border border-orange-200 bg-white p-6 shadow-md sm:p-8">
