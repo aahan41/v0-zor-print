@@ -618,8 +618,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
     }
 
     if (isVoterMobileOtp) {
-      if (!value.trim() || mobile.length !== 10 || aadhaarNumber.length !== 12 || !aadhaarName.trim()) {
-        alert("Voter Mobile OTP Service ke sabhi fields bharo")
+      if (!value.trim() || mobile.length !== 10) {
+        alert("Voter Number (EPIC) aur 10 digit Mobile Number bharo")
         return
       }
 
@@ -627,8 +627,6 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
         `Service: Voter Mobile OTP Service`,
         `Voter Number (EPIC): ${value}`,
         `Mobile Number: ${mobile}`,
-        `Aadhaar Number: ${aadhaarNumber}`,
-        `Aadhaar Name: ${aadhaarName}`,
       ].join("\n")
 
       await submitRequest(charge, {
@@ -1421,29 +1419,19 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                 </div>
               ) : isVoterMobileOtp ? (
                 <div className="space-y-4">
-                  <TextInput label="Voter Number (EPIC)" value={value} onChange={handleChange} placeholder="ENTER VOTER NUMBER" />
+                  <TextInput
+                    label="Voter Number (EPIC) *"
+                    value={value}
+                    onChange={handleChange}
+                    placeholder="ENTER VOTER NUMBER"
+                  />
 
                   <TextInput
-                    label="Mobile Number"
+                    label="Mobile Number *"
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    placeholder="ENTER MOBILE NUMBER"
+                    placeholder="ENTER 10 DIGIT MOBILE NUMBER"
                     type="tel"
-                  />
-
-                  <TextInput
-                    label="Aadhaar Number"
-                    value={aadhaarNumber}
-                    onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                    placeholder="ENTER AADHAAR NUMBER"
-                    type="tel"
-                  />
-
-                  <TextInput
-                    label="Aadhaar Name"
-                    value={aadhaarName}
-                    onChange={(e) => setAadhaarName(e.target.value.toUpperCase())}
-                    placeholder="ENTER AADHAAR NAME"
                   />
                 </div>
               ) : (
