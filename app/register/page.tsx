@@ -120,14 +120,14 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-orange-600 via-orange-500 to-amber-700 px-4 py-8 text-slate-900">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.14),transparent_35%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,rgba(120,53,15,0.24),transparent_40%)]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-r from-orange-600 via-orange-600 to-amber-700 px-4 py-8 text-slate-900">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.06),transparent_38%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_bottom_right,rgba(120,53,15,0.30),transparent_42%)]" />
 
       <div className="relative z-10 w-full max-w-md">
-        <div className="overflow-hidden rounded-2xl border border-orange-200/70 bg-[#fffaf6] shadow-2xl shadow-orange-950/25">
+        <div className="overflow-hidden rounded-2xl border border-orange-300/60 bg-[#fff7f2] shadow-xl shadow-orange-950/20">
           <div className="flex flex-col items-center px-7 pb-5 pt-7 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-2xl font-extrabold text-white shadow-lg shadow-orange-200">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-2xl font-extrabold text-white shadow-md shadow-orange-950/10">
               Z
             </div>
 
@@ -159,7 +159,7 @@ export default function RegisterPage() {
                   onChange={handle}
                   placeholder="Your name"
                   autoComplete="name"
-                  className="w-full rounded-xl border border-orange-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/15"
+                  className="w-full rounded-xl border border-orange-200 bg-[#eef3fb] px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-[#f8fbff] focus:ring-4 focus:ring-orange-500/15"
                 />
               </div>
 
@@ -179,7 +179,7 @@ export default function RegisterPage() {
                     maxLength={10}
                     placeholder="Mobile"
                     autoComplete="tel"
-                    className="w-full rounded-xl border border-orange-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/15"
+                    className="w-full rounded-xl border border-orange-200 bg-[#eef3fb] py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-[#f8fbff] focus:ring-4 focus:ring-orange-500/15"
                   />
                 </div>
               </div>
@@ -190,7 +190,7 @@ export default function RegisterPage() {
                 User Type *
               </label>
 
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-orange-200 bg-orange-50 p-1">
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-orange-200 bg-[#f7eee8] p-1">
                 <button
                   type="button"
                   onClick={() =>
@@ -254,7 +254,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 py-3 text-sm font-bold text-white shadow-lg shadow-blue-300/50 transition hover:from-blue-700 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 py-3 text-sm font-bold text-white shadow-md shadow-blue-950/20 transition hover:from-blue-700 hover:to-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <UserPlus className="h-4 w-4" />
               {loading ? "Creating..." : "Create Account"}
@@ -309,7 +309,7 @@ function PasswordInput({
           onChange={onChange}
           placeholder={label.replace(" *", "")}
           autoComplete={autoComplete}
-          className="w-full rounded-xl border border-orange-200 bg-slate-50 py-2.5 pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-500/15"
+          className="w-full rounded-xl border border-orange-200 bg-[#eef3fb] py-2.5 pl-9 pr-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:bg-[#f8fbff] focus:ring-4 focus:ring-orange-500/15"
         />
 
         <button
