@@ -23,6 +23,8 @@ type DbService = {
   category: string
   rate: number
   active: boolean
+  charge?: number | null
+  status?: string | null
 }
 
 const SERVICE_IMAGES: Record<string, string> = {
@@ -104,59 +106,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     // Old + new records dono support: user_id / mobile / user_mobile / retailer_mobile
     const myServiceRequests = (sr ?? []).filter((r: any) => {
-    
-  const farmerService = dbServices.find((s) => {
-    const name = s.name.toLowerCase()
-    return name.includes("farmer") || name.includes("agri")
-  })
-
-  const farmerFee = Number(farmerService?.rate ?? 50)
-
-  async function submitFarmerService() {
-    if (submitting) return
-    if (!user) return alert("User data load nahi hua. Page refresh karo.")
-
-    const aadhaar = farmerAadhaar.replace(/\D/g, "")
-
-    if (aadhaar.length !== 12) {
-      return alert("Valid 12 digit Aadhaar Number dalo.")
-    }
-
-    if (!farmerState) {
-      return alert("State select karo.")
-    }
-
-    if (farmerFee <= 0) {
-      return alert("Farmer service rate load nahi hua.")
-    }
-
-    if (balance < farmerFee) {
-      return alert(`Insufficient Balance! Wallet me ₹${balance} hai, service charge ₹${farmerFee} hai.`)
-    }
-
-    setSubmitting(true)
-
-    const { error } = await supabase.rpc("create_service_request", {
-      p_user_id: user.id,
-      p_service: farmerService?.name ?? "Farmer Services",
-      p_charge: farmerFee,
-      p_details: `Aadhaar Number: ${aadhaar}\nState: ${farmerState}`,
-    })
-
-    setSubmitting(false)
-
-    if (error) {
-      alert(error.message || "Farmer Service request submit nahi hui.")
-      return
-    }
-
-    setFarmerAadhaar("")
-    setFarmerState("")
-    await loadData()
-    alert("Farmer Service request successfully submit ho gayi.")
-  }
-
-  return (
+      return (
         r.user_id === currentUser.id ||
         r.mobile === currentUser.mobile ||
         r.user_mobile === currentUser.mobile ||
@@ -196,9 +146,8 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     const { data, error } = await supabase
       .from("services")
-      .select("id,name,category,rate,active")
-      .eq("active", true)
-      .order("id", { ascending: true })
+      .select("*")
+      .order("created_at", { ascending: true })
 
     if (error) {
       console.error("Services load error:", error.message)
@@ -207,12 +156,28 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       return
     }
 
-    const finalServices = ((data as DbService[]) ?? []).map((s) => ({
-      ...s,
-      rate: Number(s.rate ?? 0),
-    }))
+    const normalizedServices = ((data as any[]) ?? [])
+      .filter((service) => {
+        const status = String(service.status ?? "").toLowerCase()
+        return service.active === true || status === "active"
+      })
+      .map((service) => ({
+        id: String(service.id),
+        name: String(service.name ?? ""),
+        category: String(service.category ?? ""),
+        rate: Number(service.rate ?? service.charge ?? 0),
+        active: service.active === true || String(service.status ?? "").toLowerCase() === "active",
+        charge: service.charge,
+        status: service.status,
+      }))
+      .filter((service) => service.name)
 
-    setDbServices(finalServices)
+    // Database me same service galti se do baar ho to card ek hi baar dikhega.
+    const uniqueServices = Array.from(
+      new Map(normalizedServices.map((service) => [service.name.trim().toLowerCase(), service])).values(),
+    )
+
+    setDbServices(uniqueServices)
     setServicesLoading(false)
   }
 
@@ -332,6 +297,62 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     return true
   }
 
+
+  const farmerService = dbServices.find((service) => {
+    const serviceName = service.name.toLowerCase()
+    return serviceName.includes("farmer") || serviceName.includes("agri")
+  })
+
+  const farmerFee = Number(farmerService?.rate ?? 50)
+
+  async function submitFarmerService() {
+    if (submitting) return
+    if (!user) return alert("User data load nahi hua. Page refresh karo.")
+
+    const aadhaar = farmerAadhaar.replace(/\D/g, "")
+
+    if (aadhaar.length !== 12) {
+      return alert("Valid 12 digit Aadhaar Number dalo.")
+    }
+
+    if (!farmerState) {
+      return alert("State select karo.")
+    }
+
+    if (!farmerService) {
+      return alert("Farmer Services database me active nahi mili.")
+    }
+
+    if (farmerFee <= 0) {
+      return alert("Farmer service rate load nahi hua.")
+    }
+
+    if (balance < farmerFee) {
+      return alert(`Insufficient Balance! Wallet me ₹${balance} hai, service charge ₹${farmerFee} hai.`)
+    }
+
+    setSubmitting(true)
+
+    const { error } = await supabase.rpc("create_service_request", {
+      p_user_id: user.id,
+      p_service: farmerService.name,
+      p_charge: farmerFee,
+      p_details: `Aadhaar Number: ${aadhaar}\nState: ${farmerState}`,
+    })
+
+    setSubmitting(false)
+
+    if (error) {
+      alert(error.message || "Farmer Service request submit nahi hui.")
+      return
+    }
+
+    setFarmerAadhaar("")
+    setFarmerState("")
+    await loadData()
+    alert("Farmer Service request successfully submit ho gayi.")
+  }
+
   return (
     <DashboardShell
       brandLabel="Zor Print"
@@ -408,6 +429,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                     <button
                       onClick={() => {
                         const serviceName = svc.name.toLowerCase()
+
                         if (serviceName.includes("farmer") || serviceName.includes("agri")) {
                           setActivePage("farmer-service")
                           return
@@ -428,7 +450,6 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
           )}
         </>
       )}
-
 
       {activePage === "farmer-service" && (
         <div className="space-y-6">
@@ -590,6 +611,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
           </section>
         </div>
       )}
+
 
       {activePage === "addbalance" && (
         <div className="mx-auto max-w-5xl rounded-3xl border border-orange-200 bg-white p-6 shadow-md sm:p-8">
