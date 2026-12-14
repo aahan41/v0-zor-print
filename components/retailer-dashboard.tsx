@@ -39,6 +39,7 @@ const SERVICE_IMAGES: Record<string, string> = {
   "Aadhaar Number To PDF": "/images/aadhaar-logo.jpg",
   "EID To Aadhaar Service": "/images/aadhaar-logo.jpg",
   "Generate EID To Aadhaar Number": "/images/aadhaar-logo.jpg",
+  "Generate EID To Aadhaar PDF": "/images/aadhaar-logo.jpg",
   "Suspend EID To Aadhaar Service": "/images/aadhaar-logo.jpg",
   "Farmer Services": "/images/farmer-services.jpg",
   "Agri Farmer PDF": "/images/farmer-services.jpg",
@@ -461,6 +462,10 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                         }
                         if (svc.name === "LMS Certificate") {
                           window.location.href = "/dashboard/lms-certificate"
+                          return
+                        }
+                        if (svc.name === "Generate EID To Aadhaar PDF") {
+                          window.location.href = "/dashboard/eid-to-aadhaar-pdf"
                           return
                         }
 
