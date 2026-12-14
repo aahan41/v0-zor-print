@@ -22,6 +22,7 @@ type ServiceModalProps = {
   onClose: () => void
   onSubmit: (charge: number, payload: ServiceSubmitPayload) => void | Promise<boolean | void>
   serviceRate?: number
+  withoutDocRate?: number
   walletBalance?: number
 }
 
@@ -171,7 +172,7 @@ function parseFullEid(fullEid: string) {
   }
 }
 
-export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBalance }: ServiceModalProps) {
+export function ServiceModal({ active, onClose, onSubmit, serviceRate, withoutDocRate, walletBalance }: ServiceModalProps) {
   const [value, setValue] = useState("")
   const [dob, setDob] = useState("")
   const [password, setPassword] = useState("")
@@ -226,9 +227,9 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
 
   const addressCharge =
     addressUpdateType === "with_document"
-      ? 300
+      ? charge
       : addressUpdateType === "without_document"
-        ? 450
+        ? (withoutDocRate ?? 0)
         : 0
 
   useEffect(() => {
