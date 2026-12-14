@@ -304,7 +304,8 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
   const isDelhiMCDBirth = active.service === "Delhi MCD Birth" || active.service === "Delhi MCD"
   const isPucApply = active.service === "Vehicle PUC Apply" || active.service === "PUC Certificate" || active.service === "Pollution Certificate"
   const isAadhaarRelationUpdate = active.service === "Aadhaar Address Relation Update"
-  const isEidToAadhaar = active.service === "EID To Aadhaar Service"
+  const isEidToAadhaar =
+    active.service === "Generate EID To Aadhaar Number" || active.service === "EID To Aadhaar Service"
   const isAadhaarToPdf = active.service === "Aadhaar Number To PDF"
   const isSuspendEid = active.service === "Suspend EID To Aadhaar Service"
   
@@ -399,7 +400,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
       }
 
       const details = [
-        `Service: EID To Aadhaar Service`,
+        `Service: Generate EID To Aadhaar Number`,
         `Name: ${value.toUpperCase()}`,
         `Full EID Number: ${eid.clean}`,
         `Enrolment Number: ${eid.enrolmentNumber}`,
@@ -943,7 +944,7 @@ export function ServiceModal({ active, onClose, onSubmit, serviceRate, walletBal
                   </div>
 
                   <div className="rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 shadow-sm text-center">
-                    ⏳ EID To Aadhaar Service का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
+                    ⏳ Generate EID To Aadhaar Number का डेटा 24 से 72 घंटे के भीतर प्राप्त हो सकता है।
                   </div>
 
                   <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm shadow-orange-100/60">
