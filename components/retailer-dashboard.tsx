@@ -435,6 +435,16 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                           return
                         }
 
+                        // In dono ka alag form page hai, popup nahi
+                        if (svc.name === "UP Birth Original All State") {
+                          window.location.href = "/dashboard/certificates"
+                          return
+                        }
+                        if (svc.name === "LMS Certificate") {
+                          window.location.href = "/dashboard/lms-certificate"
+                          return
+                        }
+
                         setActive({ service: svc.name, category: svc.category })
                       }}
                       disabled={submitting}
