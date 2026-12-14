@@ -89,12 +89,10 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
   const [selected, setSelected] = useState<OptionKey>("up-birth")
   const [birthAge, setBirthAge] = useState<"0-18" | "19+">("0-18")
   const [stateName, setStateName] = useState("")
-  const [district, setDistrict] = useState("")
 
   const [name, setName] = useState("")
   const [gender, setGender] = useState("")
   const [dob, setDob] = useState("")
-  const [placeOfBirth, setPlaceOfBirth] = useState("")
   const [fatherName, setFatherName] = useState("")
   const [motherName, setMotherName] = useState("")
   const [permanentAddress, setPermanentAddress] = useState("")
@@ -173,11 +171,9 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
         !name.trim() ||
         !gender ||
         !dob ||
-        !placeOfBirth.trim() ||
         !fatherName.trim() ||
         !motherName.trim() ||
         !stateName ||
-        !district.trim() ||
         !permanentAddress.trim() ||
         !birthAddress.trim()
       ) {
@@ -220,11 +216,9 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
               `Name: ${name}`,
               `Gender: ${gender}`,
               `Date of Birth: ${dob}`,
-              `Place of Birth: ${placeOfBirth}`,
               `Father Name: ${fatherName}`,
               `Mother Name: ${motherName}`,
               `State: ${stateName}`,
-              `District: ${district}`,
               `Permanent Address: ${permanentAddress}`,
               `Address at time of Birth: ${birthAddress}`,
               `Child Aadhaar: ${childAadhaar || "-"}`,
@@ -328,11 +322,17 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
               </Field>
             )}
 
+            {isBirth && (
+                <Field label="बच्चे का आधार / Child Aadhaar (optional)">
+                  <input type="tel" inputMode="numeric" className={inputCls} value={childAadhaar} onChange={(e) => setChildAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
+                </Field>
+            )}
+
             <Field label="जन्म तिथि / Date of Birth *">
               <input type="date" className={inputCls} value={dob} onChange={(e) => setDob(e.target.value)} />
             </Field>
 
-            <Field label="State / राज्य *">
+            <Field label="State / राज्य *" className="md:col-span-2">
               <select className={inputCls} value={stateName} onChange={(e) => setStateName(e.target.value)}>
                 <option value="">Select State</option>
                 {INDIAN_STATES.map((st) => (
@@ -345,32 +345,23 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
 
             {isBirth ? (
               <>
-                <Field label="District / जिला *">
-                  <input className={inputCls} value={district} onChange={(e) => setDistrict(e.target.value.toUpperCase())} placeholder="DISTRICT" />
-                </Field>
-                <Field label="Place of Birth *">
-                  <input className={inputCls} value={placeOfBirth} onChange={(e) => setPlaceOfBirth(e.target.value.toUpperCase())} placeholder="PLACE OF BIRTH" />
-                </Field>
                 <Field label="पिता का नाम / Father Name *">
                   <input className={inputCls} value={fatherName} onChange={(e) => setFatherName(e.target.value.toUpperCase())} placeholder="EX. RAM PRASAD" />
                 </Field>
                 <Field label="माता का नाम / Mother Name *">
                   <input className={inputCls} value={motherName} onChange={(e) => setMotherName(e.target.value.toUpperCase())} placeholder="EX. SITA DEVI" />
                 </Field>
-                <Field label="स्थायी पता / Permanent Address *" className="md:col-span-2">
-                  <input className={inputCls} value={permanentAddress} onChange={(e) => setPermanentAddress(e.target.value.toUpperCase())} placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN" />
-                </Field>
-                <Field label="जन्म के समय पता / Address at time of Birth *" className="md:col-span-2">
-                  <input className={inputCls} value={birthAddress} onChange={(e) => setBirthAddress(e.target.value.toUpperCase())} placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN" />
-                </Field>
-                <Field label="बच्चे का आधार / Child Aadhaar (optional)">
-                  <input type="tel" inputMode="numeric" className={inputCls} value={childAadhaar} onChange={(e) => setChildAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
-                </Field>
                 <Field label="पिता का आधार / Father Aadhaar (optional)">
                   <input type="tel" inputMode="numeric" className={inputCls} value={fatherAadhaar} onChange={(e) => setFatherAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
                 </Field>
                 <Field label="माता का आधार / Mother Aadhaar (optional)">
                   <input type="tel" inputMode="numeric" className={inputCls} value={motherAadhaar} onChange={(e) => setMotherAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
+                </Field>
+                <Field label="स्थायी पता / Permanent Address *" className="md:col-span-2">
+                  <input className={inputCls} value={permanentAddress} onChange={(e) => setPermanentAddress(e.target.value.toUpperCase())} placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN" />
+                </Field>
+                <Field label="जन्म के समय पता / Address at time of Birth *" className="md:col-span-2">
+                  <input className={inputCls} value={birthAddress} onChange={(e) => setBirthAddress(e.target.value.toUpperCase())} placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN" />
                 </Field>
               </>
             ) : (
