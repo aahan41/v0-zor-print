@@ -115,6 +115,7 @@ const NAV: NavItem[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "users", label: "Manage Users", icon: Users },
   { key: "services", label: "Manage Services", icon: Package },
+  { key: "ratelist", label: "Rate List", icon: Receipt },
   { key: "wallet", label: "Wallet Requests", icon: Wallet },
   { key: "transactions", label: "Service Requests", icon: Receipt },
   { key: "complaints", label: "Complaints", icon: MessageSquare },
@@ -342,6 +343,22 @@ export function AdminDashboard({ userName }: { userName: string }) {
 
     setToast("Service updated")
     await loadData()
+  }
+
+  async function saveRates(changes: { id: string; rate: number }[]) {
+    if (changes.some((c) => !(c.rate > 0))) {
+      setToast("Har rate 0 se zyada hona chahiye")
+      return false
+    }
+
+    const results = await Promise.all(
+      changes.map((c) => supabase.from("services").update({ rate: c.rate, charge: c.rate }).eq("id", c.id)),
+    )
+    const failed = results.find((r) => r.error)
+
+    setToast(failed?.error ? failed.error.message : "Rate list update ho gayi")
+    await loadData()
+    return !failed
   }
 
   async function toggleService(svc: ServiceRow) {
@@ -572,6 +589,16 @@ export function AdminDashboard({ userName }: { userName: string }) {
         </div>
       )}
 
+      {!loading && active === "ratelist" && (
+        <Panel title="Rate List">
+          {services.length === 0 ? (
+            <Empty text="Koi service nahi hai. Manage Services se add karo." />
+          ) : (
+            <RateList services={services} onSave={saveRates} />
+          )}
+        </Panel>
+      )}
+
       {!loading && active === "wallet" && (
         <Panel title="Wallet Requests">
           {walletReqs.length === 0 ? <Empty text="No wallet requests yet." /> : <WalletTable walletReqs={walletReqs} users={users} userNameById={userNameById} onResolve={resolveWallet} />}
@@ -636,6 +663,61 @@ function AddServiceForm({ onAdd }: { onAdd: (name: string, category: string, rat
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white"
         >
           <Plus className="h-4 w-4" /> Add Service
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function RateList({
+  services,
+  onSave,
+}: {
+  services: ServiceRow[]
+  onSave: (changes: { id: string; rate: number }[]) => Promise<boolean>
+}) {
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+
+  const changes = services
+    .filter((s) => drafts[s.id] !== undefined && Number(drafts[s.id]) !== getServiceCharge(s))
+    .map((s) => ({ id: s.id, rate: Number(drafts[s.id]) }))
+
+  async function save() {
+    setSaving(true)
+    await onSave(changes)
+    setSaving(false)
+  }
+
+  return (
+    <div>
+      <div className="divide-y divide-slate-100">
+        {services.map((s) => (
+          <label key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+            <span className="font-medium text-slate-700">
+              {s.name}
+              {!isServiceActive(s) && <span className="ml-2 text-xs text-red-600">(Inactive)</span>}
+            </span>
+            <span className="flex items-center gap-1">
+              ₹
+              <input
+                type="number"
+                min="1"
+                value={drafts[s.id] ?? String(getServiceCharge(s))}
+                onChange={(e) => setDrafts({ ...drafts, [s.id]: e.target.value })}
+                className="w-28 rounded-lg border px-3 py-2 text-sm"
+              />
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="border-t p-4">
+        <button
+          onClick={save}
+          disabled={saving || changes.length === 0}
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+        >
+          {saving ? "Saving..." : `Save Rates (${changes.length})`}
         </button>
       </div>
     </div>
