@@ -67,6 +67,7 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
   const [fatherName, setFatherName] = useState("")
   const [motherName, setMotherName] = useState("")
   const [email, setEmail] = useState("")
+  const [aadhaar, setAadhaar] = useState("")
   const [address, setAddress] = useState("")
   const [district, setDistrict] = useState("")
   const [dob, setDob] = useState("")
@@ -127,9 +128,9 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
     }
     if (
       !name.trim() || !fatherName.trim() || !motherName.trim() || !dob || !address.trim() ||
-      !stateName || !district.trim() || contactMobile.length !== 10 || !/^\S+@\S+\.\S+$/.test(email.trim())
+      !stateName || !district.trim() || contactMobile.length !== 10 || aadhaar.length !== 12 || !/^\S+@\S+\.\S+$/.test(email.trim())
     ) {
-      alert("Sabhi * wale fields sahi bharo (10 digit Mobile aur sahi Email ID).")
+      alert("Sabhi * wale fields sahi bharo (10 digit Mobile, 12 digit Aadhaar aur sahi Email ID).")
       return
     }
 
@@ -154,6 +155,7 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
         `Date of Birth: ${dob}`,
         `Mobile: ${contactMobile}`,
         `Email ID: ${email.trim()}`,
+        `Aadhaar Number: ${aadhaar}`,
         `Full Address: ${address}`,
         `District: ${district}`,
         `State: ${stateName}`,
@@ -214,7 +216,6 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
           <FileBadge className="h-8 w-8 shrink-0 text-orange-600" aria-hidden="true" />
           <div>
             <p className="text-sm font-bold text-slate-900">LMS Certificate</p>
-            <p className="text-xs text-slate-600">Sirf 18 saal ya usse upar ki age ke liye</p>
           </div>
           <p className="ml-auto text-lg font-extrabold text-orange-700">
             {charge > 0 ? `₹${charge}` : "Rate set nahi"}
@@ -259,6 +260,17 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
                 value={contactMobile}
                 onChange={(e) => setContactMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 placeholder="10 DIGIT MOBILE"
+              />
+            </Field>
+
+            <Field label="आधार नंबर / Aadhaar Number *">
+              <input
+                type="tel"
+                inputMode="numeric"
+                className={inputCls}
+                value={aadhaar}
+                onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                placeholder="12 DIGIT AADHAAR"
               />
             </Field>
 
