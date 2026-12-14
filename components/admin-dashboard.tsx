@@ -1195,6 +1195,9 @@ function FormattedDetails({ details }: { details: string | null }) {
     "PIN",
     "District",
     "Registration Number",
+    "Email ID",
+    "Full Address",
+    "Notes",
   ]
 
   const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
