@@ -464,7 +464,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
                           window.location.href = "/dashboard/lms-certificate"
                           return
                         }
-                        if (svc.name === "Generate EID To Aadhaar PDF") {
+                        if (/eid\s*to\s*aadhaar\s*pdf/i.test(svc.name)) {
                           window.location.href = "/dashboard/eid-to-aadhaar-pdf"
                           return
                         }
