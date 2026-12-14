@@ -234,6 +234,17 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
               <input className={inputCls} value={fatherName} onChange={(e) => setFatherName(e.target.value.toUpperCase())} placeholder="EX. RAM PRASAD" />
             </Field>
 
+            <Field label="आधार नंबर / Aadhaar Number *">
+              <input
+                type="tel"
+                inputMode="numeric"
+                className={inputCls}
+                value={aadhaar}
+                onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                placeholder="12 DIGIT AADHAAR"
+              />
+            </Field>
+
             <Field label="माता का नाम / Mother Name *">
               <input className={inputCls} value={motherName} onChange={(e) => setMotherName(e.target.value.toUpperCase())} placeholder="EX. SITA DEVI" />
             </Field>
@@ -260,17 +271,6 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
                 value={contactMobile}
                 onChange={(e) => setContactMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 placeholder="10 DIGIT MOBILE"
-              />
-            </Field>
-
-            <Field label="आधार नंबर / Aadhaar Number *">
-              <input
-                type="tel"
-                inputMode="numeric"
-                className={inputCls}
-                value={aadhaar}
-                onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                placeholder="12 DIGIT AADHAAR"
               />
             </Field>
 
