@@ -2,15 +2,14 @@
 
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
-import { ArrowLeft, Baby, FileBadge, Loader2, Send, UserRound } from "lucide-react"
+import { ArrowLeft, Baby, FileBadge, Loader2, Send } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 
-type OptionKey = "birth-0-18" | "birth-18-plus" | "lms-18-plus"
+type OptionKey = "up-birth" | "lms"
 
 type Option = {
   key: OptionKey
   kind: "birth" | "lms"
-  age: "0-18" | "18+"
   // Ye naam Admin > Services me exactly aise hi add hona chahiye (rate wahin se aata hai)
   serviceName: string
   title: string
@@ -31,28 +30,17 @@ const INDIAN_STATES = [
 
 const OPTIONS: Option[] = [
   {
-    key: "birth-0-18",
+    key: "up-birth",
     kind: "birth",
-    age: "0-18",
-    serviceName: "UP Birth Original All State 0-18",
-    title: "UP Birth Original – All State (0 – 18 Years)",
-    description: "UP se banega, sabhi states ke liye",
+    serviceName: "UP Birth Original All State",
+    title: "UP Birth Original – All State",
+    description: "UP se banega, sabhi states ke liye. Form me 0–18 ya 18+ chunein",
     icon: Baby,
   },
   {
-    key: "birth-18-plus",
-    kind: "birth",
-    age: "18+",
-    serviceName: "UP Birth Original All State 18+",
-    title: "UP Birth Original – All State (18+ Any Age)",
-    description: "UP se banega, sabhi states ke liye",
-    icon: UserRound,
-  },
-  {
-    key: "lms-18-plus",
+    key: "lms",
     kind: "lms",
-    age: "18+",
-    serviceName: "LMS Certificate 18+",
+    serviceName: "LMS Certificate",
     title: "LMS Certificate (18+ Years Only)",
     description: "Sirf 18 saal ya usse upar ke liye",
     icon: FileBadge,
@@ -104,7 +92,8 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
   const [submitting, setSubmitting] = useState(false)
   const [rates, setRates] = useState<Record<string, number>>({})
 
-  const [selected, setSelected] = useState<OptionKey>("birth-0-18")
+  const [selected, setSelected] = useState<OptionKey>("up-birth")
+  const [birthAge, setBirthAge] = useState<"0-18" | "18+">("0-18")
   const [stateName, setStateName] = useState("")
   const [district, setDistrict] = useState("")
 
@@ -122,6 +111,7 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
 
   const option = useMemo(() => OPTIONS.find((o) => o.key === selected)!, [selected])
   const isBirth = option.kind === "birth"
+  const ageGroup: "0-18" | "18+" = isBirth ? birthAge : "18+"
   const charge = rates[option.serviceName] ?? 0
 
   useEffect(() => {
@@ -208,23 +198,19 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
       alert("Date of Birth sahi nahi hai.")
       return
     }
-    if (option.age === "0-18" && age > 18) {
-      alert("Is option me age 0 se 18 saal honi chahiye. 18+ wala option chunein.")
+    if (ageGroup === "0-18" && age > 18) {
+      alert("0 se 18 saal option me age 18 se zyada nahi ho sakti. Age option badlein.")
       return
     }
-    if (option.age === "18+" && age < 18) {
-      alert(
-        isBirth
-          ? "Is option me age 18 saal ya usse upar honi chahiye. 0-18 wala option chunein."
-          : "LMS Certificate sirf 18 saal ya usse upar ki age ke liye hai."
-      )
+    if (ageGroup === "18+" && age < 18) {
+      alert("18 se any age option me age 18 saal ya usse upar honi chahiye. Age option badlein.")
       return
     }
 
     setSubmitting(true)
 
     try {
-      const ageText = option.age === "0-18" ? "Age 0 to 18 Years" : "Age 18 Years and Above"
+      const ageText = ageGroup === "0-18" ? "Age 0 to 18 Years" : "Age 18 Years and Above"
       const details = (
         isBirth
           ? [
@@ -302,7 +288,7 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-        <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <legend className="mb-3 text-base font-bold text-slate-900">Certificate type chunein</legend>
           {OPTIONS.map((o) => {
             const Icon = o.icon
@@ -338,6 +324,19 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
           <h2 className="mb-4 text-sm font-bold text-slate-900">{option.title} — Details</h2>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {isBirth && (
+              <Field label="Age Option / उम्र का विकल्प *" className="md:col-span-2">
+                <select
+                  className={inputCls}
+                  value={birthAge}
+                  onChange={(e) => setBirthAge(e.target.value as "0-18" | "18+")}
+                >
+                  <option value="0-18">0 se 18 saal tak</option>
+                  <option value="18+">18 saal se any age</option>
+                </select>
+              </Field>
+            )}
+
             <Field label="नाम / Name *">
               <input className={inputCls} value={name} onChange={(e) => setName(e.target.value.toUpperCase())} placeholder="EX. RAJA KUMAR" />
             </Field>
