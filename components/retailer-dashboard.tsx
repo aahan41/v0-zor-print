@@ -418,7 +418,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {dbServices.map((svc) => (
+              {dbServices.filter((s) => s.name !== "UP Birth Original 19+").map((svc) => (
                 <div
                   key={svc.id}
                   className="overflow-hidden rounded-3xl border border-orange-200 bg-white text-center shadow-md transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-lg"
