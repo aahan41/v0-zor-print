@@ -52,6 +52,10 @@ const NAV: NavItem[] = [
   { key: "profile", label: "Profile", icon: User },
 ]
 
+// Ye dono sirf rate ke liye hain (form ke andar use hote hain), inka alag card nahi dikhta
+const WITHOUT_DOC_SERVICE = "Aadhaar Address Update Without Document"
+const RATE_ONLY_SERVICES = ["UP Birth Original 19+", WITHOUT_DOC_SERVICE]
+
 export function RetailerDashboard({ userName, userMobile }: { userName?: string; userMobile: string }) {
   const [activePage, setActivePage] = useState("services")
   const [user, setUser] = useState<UserRow | null>(null)
@@ -258,7 +262,11 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
       return false
     }
 
-    const service = dbServices.find((s) => s.name === active.service)
+    const withoutDoc =
+      active.service === "Aadhaar Address Relation Update" &&
+      String(payload?.details ?? "").includes("Address Update Type: Without Document")
+    const rateName = withoutDoc ? WITHOUT_DOC_SERVICE : active.service
+    const service = dbServices.find((s) => s.name === rateName)
     const finalCharge = Number(service?.rate ?? charge ?? 0)
     const currentBalance = Number(balance ?? 0)
 
@@ -419,7 +427,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {dbServices.filter((s) => s.name !== "UP Birth Original 19+").map((svc) => (
+              {dbServices.filter((s) => !RATE_ONLY_SERVICES.includes(s.name)).map((svc) => (
                 <div
                   key={svc.id}
                   className="overflow-hidden rounded-3xl border border-orange-200 bg-white text-center shadow-md transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-lg"
@@ -869,6 +877,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
         onClose={() => setActive(null)}
         onSubmit={handleSubmit}
         serviceRate={active ? Number(dbServices.find((s) => s.name === active.service)?.rate ?? 0) : 0}
+        withoutDocRate={Number(dbServices.find((s) => s.name === WITHOUT_DOC_SERVICE)?.rate ?? 0)}
         walletBalance={balance}
       />
     </DashboardShell>
