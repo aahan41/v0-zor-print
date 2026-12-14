@@ -141,8 +141,8 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
     setComplaints(myComplaints)
   }
 
-  async function loadServices() {
-    setServicesLoading(true)
+  async function loadServices(silent = false) {
+    if (!silent) setServicesLoading(true)
 
     const { data, error } = await supabase
       .from("services")
@@ -151,7 +151,7 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
 
     if (error) {
       console.error("Services load error:", error.message)
-      setDbServices([])
+      if (!silent) setDbServices([])
       setServicesLoading(false)
       return
     }
@@ -184,6 +184,16 @@ export function RetailerDashboard({ userName, userMobile }: { userName?: string;
   useEffect(() => {
     loadData()
     loadServices()
+
+    // Admin ke naye rate / nayi service bina page refresh ke aa jayein
+    const refresh = () => loadServices(true)
+    const timer = setInterval(refresh, 15000)
+    window.addEventListener("focus", refresh)
+
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener("focus", refresh)
+    }
   }, [])
 
   async function submitWalletRequest() {
