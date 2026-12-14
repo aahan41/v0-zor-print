@@ -65,6 +65,10 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
 
   const [name, setName] = useState("")
   const [fatherName, setFatherName] = useState("")
+  const [motherName, setMotherName] = useState("")
+  const [email, setEmail] = useState("")
+  const [address, setAddress] = useState("")
+  const [district, setDistrict] = useState("")
   const [dob, setDob] = useState("")
   const [stateName, setStateName] = useState("")
   const [contactMobile, setContactMobile] = useState("")
@@ -121,8 +125,11 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
       alert(`Wallet balance kam hai. Service charge ₹${charge} hai. Pehle Add Balance karein.`)
       return
     }
-    if (!name.trim() || !fatherName.trim() || !dob || !stateName || contactMobile.length !== 10) {
-      alert("Name, Father Name, Date of Birth, State aur 10 digit Mobile bharo.")
+    if (
+      !name.trim() || !fatherName.trim() || !motherName.trim() || !dob || !address.trim() ||
+      !stateName || !district.trim() || contactMobile.length !== 10 || !/^\S+@\S+\.\S+$/.test(email.trim())
+    ) {
+      alert("Sabhi * wale fields sahi bharo (10 digit Mobile aur sahi Email ID).")
       return
     }
 
@@ -143,9 +150,13 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
         `Service: ${SERVICE_NAME} (Age 18 Years and Above)`,
         `Name: ${name}`,
         `Father Name: ${fatherName}`,
+        `Mother Name: ${motherName}`,
         `Date of Birth: ${dob}`,
-        `State: ${stateName}`,
         `Mobile: ${contactMobile}`,
+        `Email ID: ${email.trim()}`,
+        `Full Address: ${address}`,
+        `District: ${district}`,
+        `State: ${stateName}`,
         `Notes: ${notes || "-"}`,
       ].join("\n")
 
@@ -222,6 +233,10 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
               <input className={inputCls} value={fatherName} onChange={(e) => setFatherName(e.target.value.toUpperCase())} placeholder="EX. RAM PRASAD" />
             </Field>
 
+            <Field label="माता का नाम / Mother Name *">
+              <input className={inputCls} value={motherName} onChange={(e) => setMotherName(e.target.value.toUpperCase())} placeholder="EX. SITA DEVI" />
+            </Field>
+
             <Field label="जन्म तिथि / Date of Birth *">
               <input type="date" className={inputCls} value={dob} onChange={(e) => setDob(e.target.value)} />
             </Field>
@@ -245,6 +260,18 @@ export function LmsCertificateForm({ userMobile }: { userMobile: string }) {
                 onChange={(e) => setContactMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 placeholder="10 DIGIT MOBILE"
               />
+            </Field>
+
+            <Field label="Email ID *">
+              <input type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="example@gmail.com" />
+            </Field>
+
+            <Field label="ज़िला / District *">
+              <input className={inputCls} value={district} onChange={(e) => setDistrict(e.target.value.toUpperCase())} placeholder="EX. VARANASI" />
+            </Field>
+
+            <Field label="पूरा पता / Full Address *" className="md:col-span-2">
+              <textarea className={inputCls} rows={3} value={address} onChange={(e) => setAddress(e.target.value.toUpperCase())} placeholder="HOUSE NO, VILLAGE / MOHALLA, POST, PIN CODE" />
             </Field>
 
             <Field label="Notes (optional)">
