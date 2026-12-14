@@ -63,7 +63,7 @@ export function EidToAadhaarPdfForm({ userMobile }: { userMobile: string }) {
         const { data: svc } = await supabase
           .from("services")
           .select("name,rate,charge,active")
-          .eq("name", SERVICE_NAME)
+          .ilike("name", "%eid%aadhaar%pdf%")
           .maybeSingle()
 
         if (svc && (svc as any).active !== false) {
