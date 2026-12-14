@@ -18,6 +18,8 @@ type Option = {
 }
 
 const SERVICE_CATEGORY = "Certificate Services"
+// 19+ ka rate Admin > Rate List me is naam se set hota hai
+const ADULT_BIRTH_SERVICE = "UP Birth Original 19+"
 
 const INDIAN_STATES = [
   "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
@@ -36,14 +38,6 @@ const OPTIONS: Option[] = [
     title: "UP Birth Original – All State",
     description: "UP se banega, sabhi states ke liye. Form me 0–18 ya 18+ chunein",
     icon: Baby,
-  },
-  {
-    key: "lms",
-    kind: "lms",
-    serviceName: "LMS Certificate",
-    title: "LMS Certificate (18+ Years Only)",
-    description: "Sirf 18 saal ya usse upar ke liye",
-    icon: FileBadge,
   },
 ]
 
@@ -93,7 +87,7 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
   const [rates, setRates] = useState<Record<string, number>>({})
 
   const [selected, setSelected] = useState<OptionKey>("up-birth")
-  const [birthAge, setBirthAge] = useState<"0-18" | "18+">("0-18")
+  const [birthAge, setBirthAge] = useState<"0-18" | "19+">("0-18")
   const [stateName, setStateName] = useState("")
   const [district, setDistrict] = useState("")
 
@@ -105,14 +99,17 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
   const [motherName, setMotherName] = useState("")
   const [permanentAddress, setPermanentAddress] = useState("")
   const [birthAddress, setBirthAddress] = useState("")
-  const [registrationDate, setRegistrationDate] = useState("")
   const [contactMobile, setContactMobile] = useState("")
   const [notes, setNotes] = useState("")
+  const [childAadhaar, setChildAadhaar] = useState("")
+  const [fatherAadhaar, setFatherAadhaar] = useState("")
+  const [motherAadhaar, setMotherAadhaar] = useState("")
 
   const option = useMemo(() => OPTIONS.find((o) => o.key === selected)!, [selected])
   const isBirth = option.kind === "birth"
-  const ageGroup: "0-18" | "18+" = isBirth ? birthAge : "18+"
-  const charge = rates[option.serviceName] ?? 0
+  const ageGroup: "0-18" | "19+" = isBirth ? birthAge : "19+"
+  const serviceName = isBirth && birthAge === "19+" ? ADULT_BIRTH_SERVICE : option.serviceName
+  const charge = rates[serviceName] ?? 0
 
   useEffect(() => {
     async function load() {
@@ -131,7 +128,7 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
           .select("name,rate,charge,active")
           .in(
             "name",
-            OPTIONS.map((o) => o.serviceName)
+            [...OPTIONS.map((o) => o.serviceName), ADULT_BIRTH_SERVICE]
           )
 
         const map: Record<string, number> = {}
@@ -163,7 +160,7 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
       return
     }
     if (charge <= 0) {
-      alert(`"${option.serviceName}" ka rate set nahi hai. Admin se Services me ye service add karwayein.`)
+      alert(`"${serviceName}" ka rate set nahi hai. Admin se Services me ye service add karwayein.`)
       return
     }
     if (Number(user.balance ?? 0) < charge) {
@@ -182,14 +179,19 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
         !stateName ||
         !district.trim() ||
         !permanentAddress.trim() ||
-        !birthAddress.trim() ||
-        !registrationDate
+        !birthAddress.trim()
       ) {
         alert("Birth certificate form ke sabhi required fields bharo.")
         return
       }
     } else if (!name.trim() || !fatherName.trim() || !dob || !stateName || contactMobile.length !== 10) {
       alert("Name, Father Name, Date of Birth, State aur 10 digit Mobile bharo.")
+      return
+    }
+
+    // Aadhaar optional hai, lekin dala ho to 12 digit hona chahiye
+    if ([childAadhaar, fatherAadhaar, motherAadhaar].some((a) => a && a.length !== 12)) {
+      alert("Aadhaar Number 12 digit ka dalein, ya khali chhod dein.")
       return
     }
 
@@ -202,15 +204,15 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
       alert("0 se 18 saal option me age 18 se zyada nahi ho sakti. Age option badlein.")
       return
     }
-    if (ageGroup === "18+" && age < 18) {
-      alert("18 se any age option me age 18 saal ya usse upar honi chahiye. Age option badlein.")
+    if (ageGroup === "19+" && age < 19) {
+      alert("19 se any age option me age 19 saal ya usse upar honi chahiye. Age option badlein.")
       return
     }
 
     setSubmitting(true)
 
     try {
-      const ageText = ageGroup === "0-18" ? "Age 0 to 18 Years" : "Age 18 Years and Above"
+      const ageText = ageGroup === "0-18" ? "Age 0 to 18 Years" : "Age 19 Years and Above"
       const details = (
         isBirth
           ? [
@@ -225,7 +227,9 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
               `District: ${district}`,
               `Permanent Address: ${permanentAddress}`,
               `Address at time of Birth: ${birthAddress}`,
-              `Date of Registration: ${registrationDate}`,
+              `Child Aadhaar: ${childAadhaar || "-"}`,
+              `Father Aadhaar: ${fatherAadhaar || "-"}`,
+              `Mother Aadhaar: ${motherAadhaar || "-"}`,
             ]
           : [
               `Service: LMS Certificate (${ageText})`,
@@ -244,8 +248,8 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
 
       const { error: requestError } = await supabase.from("service_requests").insert({
         user_id: user.id,
-        service: option.serviceName,
-        service_name: option.serviceName,
+        service: serviceName,
+        service_name: serviceName,
         category: SERVICE_CATEGORY,
         details,
         amount: charge,
@@ -288,38 +292,6 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
       </div>
 
       <form onSubmit={handleSubmit} className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-        <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <legend className="mb-3 text-base font-bold text-slate-900">Certificate type chunein</legend>
-          {OPTIONS.map((o) => {
-            const Icon = o.icon
-            const active = selected === o.key
-            const price = rates[o.serviceName]
-            return (
-              <label
-                key={o.key}
-                className={`flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition focus-within:ring-4 focus-within:ring-blue-500/20 ${
-                  active ? "border-orange-500 bg-orange-50" : "border-slate-200 bg-white hover:border-orange-300"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="certificate-type"
-                  value={o.key}
-                  checked={active}
-                  onChange={() => setSelected(o.key)}
-                  className="sr-only"
-                />
-                <Icon className="h-6 w-6 text-orange-600" aria-hidden="true" />
-                <span className="text-sm font-bold text-slate-900">{o.title}</span>
-                <span className="text-xs text-slate-600">{o.description}</span>
-                <span className="text-sm font-extrabold text-orange-700">
-                  {price ? `₹${price}` : "Rate set nahi"}
-                </span>
-              </label>
-            )
-          })}
-        </fieldset>
-
         <section className="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-sm font-bold text-slate-900">{option.title} — Details</h2>
 
@@ -329,10 +301,10 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
                 <select
                   className={inputCls}
                   value={birthAge}
-                  onChange={(e) => setBirthAge(e.target.value as "0-18" | "18+")}
+                  onChange={(e) => setBirthAge(e.target.value as "0-18" | "19+")}
                 >
-                  <option value="0-18">0 se 18 saal tak</option>
-                  <option value="18+">18 saal se any age</option>
+                  <option value="0-18">{`0 se 18 saal tak — ₹${rates[option.serviceName] ?? "-"}`}</option>
+                  <option value="19+">{`19 saal se any age — ₹${rates[ADULT_BIRTH_SERVICE] ?? "-"}`}</option>
                 </select>
               </Field>
             )}
@@ -391,8 +363,14 @@ export function CertificatesForm({ userMobile }: { userMobile: string }) {
                 <Field label="जन्म के समय पता / Address at time of Birth *" className="md:col-span-2">
                   <input className={inputCls} value={birthAddress} onChange={(e) => setBirthAddress(e.target.value.toUpperCase())} placeholder="WARD NO, VILLAGE, POST, DISTRICT, STATE - PIN" />
                 </Field>
-                <Field label="पंजीकरण की तिथि / Date of Registration *">
-                  <input type="date" className={inputCls} value={registrationDate} onChange={(e) => setRegistrationDate(e.target.value)} />
+                <Field label="बच्चे का आधार / Child Aadhaar (optional)">
+                  <input type="tel" inputMode="numeric" className={inputCls} value={childAadhaar} onChange={(e) => setChildAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
+                </Field>
+                <Field label="पिता का आधार / Father Aadhaar (optional)">
+                  <input type="tel" inputMode="numeric" className={inputCls} value={fatherAadhaar} onChange={(e) => setFatherAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
+                </Field>
+                <Field label="माता का आधार / Mother Aadhaar (optional)">
+                  <input type="tel" inputMode="numeric" className={inputCls} value={motherAadhaar} onChange={(e) => setMotherAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))} placeholder="12 DIGIT AADHAAR" />
                 </Field>
               </>
             ) : (
