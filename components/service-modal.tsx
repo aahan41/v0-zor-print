@@ -87,6 +87,11 @@ const AADHAAR_DOCUMENT_TYPES = [
 ]
 
 const SERVICE_FIELDS: Record<string, { label: string; placeholder: string; maxLength: number }> = {
+  "Generate EID To Aadhaar PDF": {
+    label: "EID To Aadhaar PDF",
+    placeholder: "ENTER EID NUMBER",
+    maxLength: 28,
+  },
   "Voter Mobile OTP Service": {
     label: "Voter Number (EPIC)",
     placeholder: "ENTER VOTER NUMBER",
