@@ -1197,6 +1197,9 @@ function FormattedDetails({ details }: { details: string | null }) {
     "Registration Number",
     "Email ID",
     "Aadhaar Number",
+    "Child Aadhaar",
+    "Father Aadhaar",
+    "Mother Aadhaar",
     "Full Address",
     "Notes",
   ]
